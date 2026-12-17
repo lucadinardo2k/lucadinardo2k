@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OVER 2000: Echi di Cresta — Traversata dell'Appennino 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cyan: #00f0ff;
+      --gold: #ffb800;
+      --rose: #ff3366;
+      --green: #22c55e;
+      --bg: #050914;
+      --panel: rgba(8, 14, 28, 0.76);
+      --border: rgba(255, 255, 255, 0.14);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: none;
+    }
+    #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+
+    /* Splash & End Modals */
+    #splash, #victory, #gameover {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      padding: 1.4rem;
+      background:
+        radial-gradient(circle at 75% 18%, rgba(255, 184, 0, 0.28), transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(0, 240, 255, 0.22), transparent 45%),
+        linear-gradient(155deg, #070d1f 0%, #152244 45%, #3b1c4a 80%, #0b1120 100%);
+      transition: opacity 0.45s ease;
+    }
+    #splash.hidden { opacity: 0; pointer-events: none; }
+    #victory, #gameover { display: none; z-index: 95; background: rgba(5, 9, 20, 0.86); backdrop-filter: blur(12px); }
+    #victory.open, #gameover.open { display: flex; }
+
+    .splash-card {
+      max-width: 780px; width: 100%;
+      background: rgba(8, 14, 28, 0.86);
+      border: 1px solid rgba(0, 240, 255, 0.38);
+      border-radius: 24px;
+      padding: 1.9rem 2.2rem;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 30px 90px rgba(0,0,0,0.75), 0 0 50px rgba(0, 240, 255, 0.14);
+      text-align: center;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.10);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      padding: 0.3rem 0.9rem; border-radius: 999px;
+      margin-bottom: 0.8rem;
+    }
+    .tag.danger { color: var(--rose); background: rgba(255, 51, 102, 0.14); border-color: rgba(255, 51, 102, 0.45); }
+    .title {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(2.0rem, 5.2vw, 3.5rem);
+      font-weight: 900; line-height: 1.02; letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff 0%, #bae6fd 35%, #00f0ff 68%, #ffb800 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      margin-bottom: 0.55rem;
+    }
+    .title.red {
+      background: linear-gradient(90deg, #ffffff 0%, #fda4af 40%, #ff3366 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .sub { color: #cbd5e1; font-size: 0.92rem; line-height: 1.46; margin-bottom: 1.25rem; }
+    .grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.68rem;
+      text-align: left; margin-bottom: 1.4rem;
+    }
+    .feat {
+      background: rgba(255,255,255,0.045);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 13px; padding: 0.7rem 0.9rem;
+      font-size: 0.78rem; color: #cbd5e1; line-height: 1.4;
+    }
+    .feat strong { color: #fff; display: block; margin-bottom: 0.16rem; font-size: 0.83rem; }
+    .btn-launch {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem;
+      padding: 0.95rem 2.5rem; border-radius: 14px; border: none; cursor: pointer;
+      font-family: 'Outfit', sans-serif; font-size: 1.12rem; font-weight: 800; letter-spacing: 0.05em;
+      color: #06101f;
+      background: linear-gradient(90deg, #00f0ff, #38bdf8, #ffb800);
+      box-shadow: 0 12px 36px rgba(0, 240, 255, 0.35);
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .btn-launch:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .btn-launch:disabled { opacity: 0.55; cursor: wait; }
+    .status { margin-top: 0.75rem; font-size: 0.78rem; color: var(--cyan); min-height: 1.2em; }
+    .home-link { margin-top: 0.65rem; }
+    .home-link a { color: #94a3b8; font-size: 0.8rem; text-decoration: none; }
+    .home-link a:hover { color: #fff; text-decoration: underline; }
+
+    /* HUD Aeronautico / Alpino */
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 20; display: none; }
+    #hud.visible { display: block; }
+
+    /* Bussola superiore + Timer di tappa */
+    .compass-bar {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+      width: min(470px, 66vw);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 14px;
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+    .target-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .target-peak {
+      font-family: 'Outfit', sans-serif; font-size: 0.94rem; font-weight: 800;
+      color: var(--gold); letter-spacing: 0.02em; text-align: left;
+    }
+    .leg-timer {
+      font-family: 'Outfit', sans-serif; font-size: 0.96rem; font-weight: 900;
+      color: var(--cyan); background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      padding: 2px 10px; border-radius: 99px; white-space: nowrap;
+    }
+    .leg-timer.low {
+      color: #fff; background: rgba(255, 51, 102, 0.85); border-color: #ff3366;
+      animation: pulse 0.6s infinite alternate;
+    }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+    .target-sub {
+      font-size: 0.72rem; color: #cbd5e1; margin-top: 3px;
+      display: flex; justify-content: center; gap: 13px; flex-wrap: wrap;
+    }
+    .target-sub b { color: var(--cyan); }
+    .compass-track {
+      position: relative; height: 18px; margin-top: 6px;
+      background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden;
+    }
+    .compass-center {
+      position: absolute; left: 50%; top: 0; bottom: 0; width: 2px;
+      background: rgba(255,255,255,0.55); transform: translateX(-50%);
+    }
+    .compass-cardinal {
+      position: absolute; top: 2px; font-size: 0.62rem; font-weight: 800;
+      color: rgba(226,232,240,0.7); transform: translateX(-50%);
+    }
+    .compass-marker {
+      position: absolute; top: 3px; width: 12px; height: 12px;
+      border-radius: 50%; background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+      transform: translateX(-50%); left: 50%;
+    }
+
+    /* Pannello sinistra: Altimetro, Vento, Energia & Prossimita */
+    .hud-left {
+      position: absolute; top: 14px; left: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+      width: 230px;
+    }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 13px;
+      backdrop-filter: blur(10px);
+    }
+    .metric-label { font-size: 0.64rem; font-weight: 800; letter-spacing: 0.12em; color: #94a3b8; text-transform: uppercase; }
+    .metric-val { font-family: 'Outfit', sans-serif; font-size: 1.55rem; font-weight: 900; line-height: 1.05; }
+    .metric-unit { font-size: 0.74rem; color: #94a3b8; font-weight: 600; margin-left: 3px; }
+    .bar-bg { margin-top: 5px; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #00f0ff, #ffb800); transition: width 0.1s; }
+    .bar-fill.prox { background: linear-gradient(90deg, #ff3366, #ffb800); }
+    .wind-row {
+      margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: space-between; font-size: 0.74rem; color: #e2e8f0;
+    }
+    .wind-row b { color: var(--gold); }
+
+    /* Pannello destra: Scudi, Punteggio & Pulsanti */
+    .hud-right {
+      position: absolute; top: 14px; right: 14px;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    }
+    .score-val { font-family: 'Outfit', sans-serif; font-size: 1.48rem; font-weight: 900; color: #4ade80; }
+    .peaks-done { font-size: 0.75rem; color: #cbd5e1; font-weight: 700; }
+    .shields-row { margin-top: 3px; font-size: 0.95rem; letter-spacing: 2px; }
+    .btn-row { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
+    .hbtn {
+      background: rgba(10, 16, 30, 0.82); color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 9px;
+      padding: 6px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+      text-decoration: none;
+    }
+    .hbtn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    /* Indicatore Prossimita / Termica / Raffica */
+    #prox-badge {
+      position: absolute; bottom: 132px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(90deg, rgba(255,51,102,0.9), rgba(255,184,0,0.9));
+      color: #070b14; font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 0.92rem;
+      padding: 6px 18px; border-radius: 999px; letter-spacing: 0.06em;
+      opacity: 0; transition: opacity 0.2s; pointer-events: none;
+      box-shadow: 0 0 25px rgba(255, 184, 0, 0.5); white-space: nowrap;
+    }
+    #prox-badge.show { opacity: 1; }
+
+    #banner {
+      position: absolute; top: 24%; left: 50%; transform: translateX(-50%) scale(0.94);
+      background: linear-gradient(135deg, rgba(8,14,28,0.95), rgba(16,42,68,0.93));
+      border: 2px solid var(--cyan);
+      border-radius: 18px; padding: 15px 30px; text-align: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s;
+      box-shadow: 0 20px 55px rgba(0,0,0,0.68), 0 0 35px rgba(0,240,255,0.28);
+    }
+    #banner.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    .b-kicker { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.16em; color: var(--cyan); text-transform: uppercase; }
+    .b-title { font-family: 'Outfit', sans-serif; font-size: 1.7rem; font-weight: 900; color: var(--gold); margin: 2px 0; }
+    .b-sub { font-size: 0.85rem; color: #f8fafc; }
+
+    /* Radar Topografico in basso a sinistra */
+    .radar-wrap {
+      position: absolute; bottom: 16px; left: 16px;
+      width: 176px; height: 176px;
+      border-radius: 50%; overflow: hidden;
+      border: 2px solid rgba(0, 240, 255, 0.55);
+      background: rgba(5, 10, 22, 0.88);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    #radar { width: 100%; height: 100%; display: block; }
+
+    /* Comandi desktop */
+    .keys-hint {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 14px;
+      font-size: 0.72rem; color: #cbd5e1; white-space: nowrap;
+      backdrop-filter: blur(8px);
+    }
+    .keys-hint b { color: var(--cyan); }
+
+    /* Controlli Touch Mobile */
+    #touch-ui { position: fixed; inset: 0; z-index: 25; pointer-events: none; display: none; }
+    .touch-pad {
+      position: absolute; bottom: 18px; left: 198px;
+      display: grid; grid-template-columns: repeat(3, 52px); gap: 5px; pointer-events: auto;
+    }
+    .touch-acts {
+      position: absolute; bottom: 20px; right: 16px;
+      display: flex; flex-direction: column; gap: 10px; pointer-events: auto;
+    }
+    .tbtn {
+      width: 52px; height: 52px; border-radius: 13px;
+      background: rgba(12, 20, 38, 0.8);
+      border: 1.5px solid rgba(255,255,255,0.24);
+      color: #fff; font-weight: 800; font-size: 0.95rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tbtn.wide { width: 112px; height: 54px; font-size: 0.8rem; background: rgba(0, 240, 255, 0.22); border-color: var(--cyan); }
+    .tbtn:active, .tbtn.active { background: rgba(0, 240, 255, 0.48); color: #050914; }
+
+    @media (max-width: 860px), (pointer: coarse) {
+      .keys-hint { display: none; }
+      #touch-ui.visible { display: block; }
+      .radar-wrap { width: 118px; height: 118px; bottom: 10px; left: 10px; }
+      .touch-pad { left: 136px; bottom: 12px; }
+      .hud-left { width: 158px; }
+      .grid { grid-template-columns: 1fr; }
+      .splash-card { padding: 1.25rem 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="canvas-wrap"></div>
+
+<!-- SCHERMATA INIZIALE -->
+<div id="splash">
+  <div class="splash-card">
+    <div class="tag">Rotta Dinamica Casuale &bull; 11 Vette Geografiche Reali &bull; Sfida Avanzata</div>
+    <h1 class="title">OVER 2000: ECHI DI CRESTA</h1>
+    <p class="sub">Affronta la grande traversata in tuta alare lungo la vera dorsale geografica dell'Appennino: <b>ad ogni partita la sequenza delle 11 cime cambia casualmente</b>, sfidando raffiche di vento in quota, il cronometro di tappa e pareti rocciose affilate.</p>
+    <div class="grid">
+      <div class="feat">
+        <strong>🗺️ 11 Cime Geografiche · Sequenza Casuale</strong>
+        Mappa geografica reale (dal Cimone a Serra Dolcedorme), ma ad ogni partita l'ordine delle 11 vette viene estratto casualmente!
+      </div>
+      <div class="feat">
+        <strong>🌬️ Difficoltà Aumentata: Vento, Timer &amp; 3 Scudi</strong>
+        Raffiche laterali dinamiche, conto alla rovescia per ogni vetta, anelli più stretti e 3 livelli di integrità tuta: a 0 scudi o tempo scaduto è Game Over!
+      </div>
+      <div class="feat">
+        <strong>📡 Impulso Sonar Topografico [Spazio]</strong>
+        Illumina le isoipse reali sulle montagne per leggere le creste e trovare le correnti termiche, fondamentali per risalire di quota.
+      </div>
+      <div class="feat">
+        <strong>🎮 Comandi di Volo</strong>
+        <b>A / D</b> Vira · <b>W</b> Picchia (Velocità) · <b>S</b> Cabra (Quota) · <b>Spazio</b> Sonar &amp; Spinta · <b>Shift</b> Turbo · <b>C</b> Camera · <b>T</b> Luce
+      </div>
+    </div>
+    <button type="button" class="btn-launch" id="btnStart" disabled>⏳ Caricamento motore 3D...</button>
+    <div class="status" id="splashStatus">Inizializzazione Three.js in corso...</div>
+    <div class="home-link"><a href="index.html">← Torna alla Collezione Cime Over 2000 mt.</a></div>
+  </div>
+</div>
+
+<!-- HUD IN VOLO -->
+<div id="hud">
+  <div class="hud-left">
+    <div class="box">
+      <div class="metric-label">Altitudine Reale</div>
+      <div><span class="metric-val" id="hudAlt">2.500</span><span class="metric-unit">m s.l.m.</span></div>
+      <div class="metric-label" style="margin-top:5px;">Velocità Aria</div>
+      <div><span class="metric-val" id="hudSpd" style="font-size:1.25rem;color:#38bdf8;">165</span><span class="metric-unit">km/h</span></div>
+      <div class="wind-row">
+        <span>🌬️ Vento: <b id="hudWindDir">NO</b></span>
+        <b id="hudWindSpd">18 km/h</b>
+      </div>
+    </div>
+    <div class="box">
+      <div class="metric-label">Energia Sonar / Turbo</div>
+      <div class="bar-bg"><div class="bar-fill" id="barEnergy"></div></div>
+      <div class="metric-label" style="margin-top:6px;">Bonus Prossimità Cresta</div>
+      <div class="bar-bg"><div class="bar-fill prox" id="barProx" style="width:0%;"></div></div>
+    </div>
+  </div>
+
+  <div class="compass-bar">
+    <div class="target-row">
+      <div class="target-peak" id="hudTargetName">1/11 · MONTE CIMONE (2.165 m)</div>
+      <div class="leg-timer" id="hudTimer">⏱ 45s</div>
+    </div>
+    <div class="target-sub">
+      <span>Distanza: <b id="hudDist">-- m</b></span>
+      <span>Gruppo: <b id="hudGroup">App. Tosco-Emiliano</b></span>
+      <span>Moltiplicatore: <b id="hudMult" style="color:#ffb800;">x1</b></span>
+    </div>
+    <div class="compass-track" id="compassTrack">
+      <div class="compass-center"></div>
+      <div class="compass-cardinal" id="cardN">N</div>
+      <div class="compass-cardinal" id="cardE">E</div>
+      <div class="compass-cardinal" id="cardS">S</div>
+      <div class="compass-cardinal" id="cardO">O</div>
+      <div class="compass-marker" id="compassMarker"></div>
+    </div>
+  </div>
+
+  <div class="hud-right">
+    <div class="box" style="text-align:right;">
+      <div class="score-val" id="hudScore">0 PT</div>
+      <div class="peaks-done" id="hudPeaks">Vette: 0 / 11</div>
+      <div class="shields-row" id="hudShields" title="Integrità Tuta">🛡️🛡️🛡️</div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="hbtn" id="btnSonar">📡 Sonar</button>
+      <button type="button" class="hbtn" id="btnCam">🎥 Cam (C)</button>
+      <button type="button" class="hbtn" id="btnAtmo">🌅 Luce (T)</button>
+      <button type="button" class="hbtn" id="btnMute">🔊 Audio</button>
+      <a class="hbtn" href="index.html">⛰️ Home</a>
+    </div>
+  </div>
+
+  <div id="prox-badge">🔥 VOLO RADENTE! +ENERGIA</div>
+
+  <div id="banner">
+    <div class="b-kicker" id="bKicker">VETTA CONQUISTATA</div>
+    <div class="b-title" id="bTitle">MONTE CIMONE 2.165 m</div>
+    <div class="b-sub" id="bSub">Spinta ascensionale attiva! Punta a Sud-Est!</div>
+  </div>
+
+  <div class="radar-wrap">
+    <canvas id="radar" width="176" height="176"></canvas>
+  </div>
+
+  <div class="keys-hint">
+    <b>A/D</b> Vira · <b>W/S</b> Picchia/Cabra · <b>Spazio</b> Sonar Isoipse · <b>Shift</b> Turbo · <b>C</b> Visuale · <b>T</b> Luce
+  </div>
+</div>
+
+<!-- CONTROLLI TOUCH -->
+<div id="touch-ui">
+  <div class="touch-pad">
+    <div></div><button type="button" class="tbtn" data-key="KeyW">▼</button><div></div>
+    <button type="button" class="tbtn" data-key="KeyA">◀</button>
+    <button type="button" class="tbtn" data-key="KeyS">▲</button>
+    <button type="button" class="tbtn" data-key="KeyD">▶</button>
+  </div>
+  <div class="touch-acts">
+    <button type="button" class="tbtn wide" data-act="sonar">📡 SONAR</button>
+    <button type="button" class="tbtn wide" data-key="ShiftLeft">⚡ TURBO</button>
+  </div>
+</div>
+
+<!-- MODALE COMPLETAMENTO 11 VETTE -->
+<div id="victory">
+  <div class="splash-card">
+    <div class="tag">Traversata Integrale Completata &bull; 11/11 Vette Over 2000</div>
+    <h1 class="title">LEGGENDA DELL'APPENNINO!</h1>
+    <p class="sub" id="vicText">Hai completato la traversata geografica dal Monte Cimone a Serra Dolcedorme!</p>
+    <button type="button" class="btn-launch" id="btnReplayWin">↻ VOLA DI NUOVO</button>
+  </div>
+</div>
+
+<!-- MODALE GAME OVER -->
+<div id="gameover">
+  <div class="splash-card">
+    <div class="tag danger" id="goReason">VOLO INTERROTTO</div>
+    <h1 class="title red">TRAVERSATA FALLITA</h1>
+    <p class="sub" id="goText">Le creste dell'Appennino non perdonano. Usa le correnti termiche e gestisci il vento in quota!</p>
+    <button type="button" class="btn-launch" id="btnReplayLose">↻ RIPROVA LA TRAVERSATA</button>
+  </div>
+</div>
+
+<!-- CARICAMENTO THREE.JS R128 UMD CON FALLBACK -->
+<script>
+(function loadThree() {
+  var st = document.getElementById('splashStatus');
+  var btn = document.getElementById('btnStart');
+  var urls = [
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+    'https://unpkg.com/three@0.128.0/build/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
+  ];
+  var i = 0;
+  function next() {
+    if (window.THREE) {
+      st.textContent = 'Motore 3D Topografico pronto! Premi DECOLLA ORA.';
+      btn.disabled = false; btn.textContent = '🦅 DECOLLA ORA';
+      return;
+    }
+    if (i >= urls.length) {
+      st.textContent = 'Errore caricamento Three.js (controlla la connessione).';
+      btn.disabled = false; btn.textContent = 'Riprova';
+      btn.onclick = function() { location.reload(); };
+      return;
+    }
+    st.textContent = 'Caricamento motore 3D (' + (i + 1) + '/' + urls.length + ')...';
+    var s = document.createElement('script');
+    s.src = urls[i++];
+    s.onload = function() {
+      if (window.THREE) {
+        st.textContent = 'Motore 3D Topografico pronto! Premi DECOLLA ORA.';
+        btn.disabled = false; btn.textContent = '🦅 DECOLLA ORA';
+      } else next();
+    };
+    s.onerror = next;
+    document.head.appendChild(s);
+  }
+  next();
+})();
+</script>
+
+<!-- MOTORE DI VOLO 3D, DISPOSIZIONE GEOGRAFICA REALE & DIFFICOLTA AVANZATA -->
+<script>
+(function() {
+  'use strict';
+
+  var WORLD_SIZE = 9600;
+  var HALF = WORLD_SIZE / 2;
+  var started = false;
+  var activeFlight = false;
+  var scene, camera, renderer, clock;
+  var terrainMat, skyMat, skyMesh, sunSprite;
+  var atmoIdx = 0;
+  var camMode = 0;
+
+  var keys = {};
+  var gameTime = 0;
+  var score = 0;
+  var mult = 1;
+  var proxCharge = 0;
+  var bannerTimer = 0;
+  var sonarRadius = 0;
+  var sonarActive = false;
+  var sonarStrength = 0;
+
+  // Difficoltà: 3 Scudi integrità, timer per vetta, raffiche di vento dinamiche
+  var shields = 3;
+  var crashInvuln = 0;
+  var legTimer = 45;
+  var windAngle = 0.6;
+  var windStrength = 16; // unità di spinta laterale
+  var windGustTimer = 0;
+
+  // =========================================================================
+  // 11 VETTE OVER 2000 IN DISPOSIZIONE GEOGRAFICA REALE (N = -Z, E = +X)
+  // Ordine di traversata naturale da Nord-Ovest (Cimone) a Sud-Est (Pollino)
+  // =========================================================================
+  var PEAKS = [
+    { name: 'MONTE CIMONE',      group: 'App. Tosco-Emiliano', alt: 2165, x: -2950, z: -3050, r: 520, h: 225 },
+    { name: 'MONTE VETTORE',     group: 'Monti Sibillini',     alt: 2476, x: -820,  z: -1950, r: 500, h: 275 },
+    { name: 'MONTE GORZANO',     group: 'Monti della Laga',    alt: 2458, x: -380,  z: -1320, r: 460, h: 268 },
+    { name: 'MONTE TERMINILLO',  group: 'Monti Reatini',       alt: 2217, x: -1480, z: -860,  r: 450, h: 230 },
+    { name: 'CORNO GRANDE',      group: 'Gran Sasso d\'Italia',alt: 2912, x: 160,   z: -740,  r: 560, h: 365 },
+    { name: 'MONTE VELINO',      group: 'Sirente-Velino',      alt: 2486, x: -560,  z: 80,    r: 490, h: 275 },
+    { name: 'MONTE AMARO',       group: 'Massiccio Maiella',   alt: 2793, x: 960,   z: 220,   r: 530, h: 332 },
+    { name: 'MONTE VIGLIO',      group: 'Monti Cantari',       alt: 2156, x: -480,  z: 920,   r: 440, h: 220 },
+    { name: 'MONTE GRECO',       group: 'Monti Marsicani',     alt: 2285, x: 760,   z: 1120,  r: 450, h: 242 },
+    { name: 'MONTE MILETTO',     group: 'Massiccio Matese',    alt: 2050, x: 1480,  z: 1920,  r: 470, h: 208 },
+    { name: 'SERRA DOLCEDORME',  group: 'Massiccio Pollino',   alt: 2267, x: 2920,  z: 3080,  r: 550, h: 248 }
+  ];
+
+  var routeOrder = [];
+  var lastRouteSignature = '';
+  var currentPeakIdx = 0;
+  var peakMeshes = [];
+
+  function shuffleRoute() {
+    var arr = [];
+    for (var i = 0; i < PEAKS.length; i++) arr.push(i);
+    var tries = 0;
+    do {
+      for (var j = arr.length - 1; j > 0; j--) {
+        var r = Math.floor(Math.random() * (j + 1));
+        var tmp = arr[j]; arr[j] = arr[r]; arr[r] = tmp;
+      }
+      tries++;
+    } while (arr.join(',') === lastRouteSignature && tries < 6);
+    lastRouteSignature = arr.join(',');
+    routeOrder = arr;
+  }
+
+  function getCurrentPeak() {
+    if (currentPeakIdx >= routeOrder.length) return null;
+    return PEAKS[routeOrder[currentPeakIdx]];
+  }
+  var thermals = [];
+  var eagles = [];
+  var clouds = [];
+
+  var pilot = {
+    x: -2060, y: 360, z: -2080,
+    yaw: 0.78, // punta verso Sud-Est (Monte Cimone)
+    pitch: -0.06, roll: 0,
+    speed: 95, energy: 100,
+    mesh: null, trailL: null, trailR: null,
+    ptsL: [], ptsR: []
+  };
+
+  // =========================================================================
+  // AUDIO PROCEDURALE DINAMICO
+  // =========================================================================
+  var Audio3D = {
+    ctx: null, muted: false, windGain: null, windFilter: null,
+    init: function() {
+      if (this.ctx) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      var bufSize = this.ctx.sampleRate * 2;
+      var buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      var src = this.ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      this.windFilter = this.ctx.createBiquadFilter();
+      this.windFilter.type = 'bandpass';
+      this.windFilter.frequency.value = 340; this.windFilter.Q.value = 1.6;
+      this.windGain = this.ctx.createGain(); this.windGain.gain.value = 0.04;
+      src.connect(this.windFilter); this.windFilter.connect(this.windGain);
+      this.windGain.connect(this.ctx.destination);
+      src.start();
+    },
+    updateWind: function(speed, isProx, gust) {
+      if (!this.ctx || !this.windGain) return;
+      var targetVol = (this.muted || !activeFlight) ? 0 : Math.min(0.20, 0.025 + (speed / 220) * 0.08 + (isProx ? 0.06 : 0) + (gust ? 0.04 : 0));
+      var targetFreq = 220 + speed * 4.5 + (isProx ? 420 : 0) + (gust ? 240 : 0);
+      this.windGain.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.08);
+      this.windFilter.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.08);
+    },
+    sonar: function() {
+      if (this.muted || !this.ctx) return;
+      var now = this.ctx.currentTime;
+      var o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(880, now); o.frequency.exponentialRampToValueAtTime(210, now + 0.85);
+      g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+      o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + 0.9);
+    },
+    crash: function() {
+      if (this.muted || !this.ctx) return;
+      var now = this.ctx.currentTime;
+      var o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(38, now + 0.45);
+      g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+      o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + 0.48);
+    },
+    summitBell: function() {
+      if (this.muted || !this.ctx) return;
+      var notes = [523.25, 659.25, 783.99, 1046.5];
+      for (var i = 0; i < notes.length; i++) {
+        (function(f, delay) {
+          setTimeout(function() {
+            var now = Audio3D.ctx.currentTime;
+            var o = Audio3D.ctx.createOscillator(), g = Audio3D.ctx.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(f, now);
+            g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+            o.connect(g); g.connect(Audio3D.ctx.destination); o.start(now); o.stop(now + 0.65);
+          }, delay);
+        })(notes[i], i * 90);
+      }
+    }
+  };
+
+  // =========================================================================
+  // HEIGHTMAP ALPINA LUNGO LA DORSALE APPENNINICA (5.6 x 5.6 KM)
+  // =========================================================================
+  function hash2(x, z) {
+    var s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  }
+  function noise2(x, z) {
+    var ix = Math.floor(x), iz = Math.floor(z);
+    var fx = x - ix, fz = z - iz;
+    var ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+    var a = hash2(ix, iz), b = hash2(ix + 1, iz);
+    var c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+    return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+  }
+  function ridgedNoise(x, z) {
+    var v = 0, amp = 0.55, freq = 0.0018;
+    for (var o = 0; o < 4; o++) {
+      var n = 1.0 - Math.abs(noise2(x * freq, z * freq) * 2.0 - 1.0);
+      v += n * n * amp;
+      freq *= 2.15; amp *= 0.48;
+    }
+    return v;
+  }
+
+  function getTerrainY(x, z) {
+    // Dorsale appenninica principale lungo la diagonale NW -> SE (x ≈ z)
+    var spineDist = Math.abs(x - z) * 0.7071;
+    var spineLift = Math.max(0, 1 - spineDist / 2800) * 65;
+    var h = ridgedNoise(x, z) * 140 + spineLift - 25;
+
+    for (var i = 0; i < PEAKS.length; i++) {
+      var p = PEAKS[i];
+      var d = Math.hypot(x - p.x, z - p.z);
+      if (d < p.r) {
+        var k = 1 - d / p.r;
+        var ridge = 0.84 + 0.16 * Math.cos(Math.atan2(z - p.z, x - p.x) * 3.0 + i);
+        h += Math.pow(k, 1.85) * p.h * ridge;
+      }
+    }
+    return Math.max(0, h);
+  }
+
+  function worldYToMeters(y) {
+    return Math.round(1120 + y * 4.25);
+  }
+
+  // =========================================================================
+  // SHADER TERRENO CON ISOIPSE TOPOGRAFICHE SONAR
+  // =========================================================================
+  function buildMountainTerrain() {
+    var segs = 240;
+    var geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
+    geo.rotateX(-Math.PI / 2);
+    var pos = geo.attributes.position;
+    for (var i = 0; i < pos.count; i++) {
+      pos.setY(i, getTerrainY(pos.getX(i), pos.getZ(i)));
+    }
+    geo.computeVertexNormals();
+
+    terrainMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uSunDir:      { value: new THREE.Vector3(0.6, 0.45, -0.65).normalize() },
+        uSunColor:    { value: new THREE.Color(0xffcfa0) },
+        uSkyColor:    { value: new THREE.Color(0x5271a8) },
+        uFogColor:    { value: new THREE.Color(0x3a2a4d) },
+        uFogDensity:  { value: 0.00018 },
+        uSonarOrigin: { value: new THREE.Vector3(0, 0, 0) },
+        uSonarRadius: { value: 0.0 },
+        uSonarPower:  { value: 0.0 }
+      },
+      vertexShader: [
+        'varying vec3 vWorldPos;',
+        'varying vec3 vNormal;',
+        'void main() {',
+        '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+        '  vWorldPos = wp.xyz;',
+        '  vNormal = normalize(mat3(modelMatrix) * normal);',
+        '  gl_Position = projectionMatrix * viewMatrix * wp;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uSunDir, uSunColor, uSkyColor, uFogColor, uSonarOrigin;',
+        'uniform float uFogDensity, uSonarRadius, uSonarPower;',
+        'varying vec3 vWorldPos, vNormal;',
+        'void main() {',
+        '  vec3 N = normalize(vNormal);',
+        '  float h = vWorldPos.y;',
+        '  float slope = 1.0 - clamp(N.y, 0.0, 1.0);',
+        '  vec3 grass = vec3(0.17, 0.33, 0.18);',
+        '  vec3 scree = vec3(0.42, 0.41, 0.39);',
+        '  vec3 rock  = vec3(0.31, 0.32, 0.35);',
+        '  vec3 snow  = vec3(0.92, 0.95, 0.99);',
+        '  float micro = fract(sin(dot(floor(vWorldPos.xz * 0.42), vec2(12.9898, 78.233))) * 43758.5453);',
+        '  vec3 col = mix(grass, scree, smoothstep(85.0, 185.0, h));',
+        '  col = mix(col, rock, smoothstep(0.24, 0.52, slope));',
+        '  float snowMask = smoothstep(185.0, 265.0, h) * (1.0 - smoothstep(0.35, 0.62, slope));',
+        '  col = mix(col, snow, snowMask);',
+        '  col *= (0.93 + 0.14 * micro);',
+        '  float ndl = max(dot(N, normalize(uSunDir)), 0.0);',
+        '  vec3 lit = col * (uSkyColor * 0.45 + uSunColor * ndl * 1.15);',
+        '  if (uSonarPower > 0.01) {',
+        '    float distS = length(vWorldPos.xz - uSonarOrigin.xz);',
+        '    float ring = exp(-pow((distS - uSonarRadius) / 115.0, 2.0));',
+        '    float iso = abs(fract(h / 19.0) - 0.5);',
+        '    float line = 1.0 - smoothstep(0.0, 0.065, iso);',
+        '    vec3 sonarCol = mix(vec3(0.0, 0.94, 1.0), vec3(1.0, 0.72, 0.0), smoothstep(190.0, 340.0, h));',
+        '    lit += sonarCol * (line * 1.4 + 0.16) * ring * uSonarPower;',
+        '  }',
+        '  float distCam = length(cameraPosition - vWorldPos);',
+        '  float fogF = 1.0 - exp(-pow(distCam * uFogDensity, 2.0));',
+        '  gl_FragColor = vec4(mix(lit, uFogColor, clamp(fogF, 0.0, 1.0)), 1.0);',
+        '}'
+      ].join('\n')
+    });
+    scene.add(new THREE.Mesh(geo, terrainMat));
+  }
+
+  function buildSkyAndAtmosphere() {
+    skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      uniforms: {
+        topC: { value: new THREE.Color(0x0c1738) },
+        midC: { value: new THREE.Color(0x9e3b68) },
+        botC: { value: new THREE.Color(0xffa964) }
+      },
+      vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: 'uniform vec3 topC, midC, botC; varying vec3 vP; void main(){ float h=normalize(vP).y; vec3 c=mix(botC,midC,smoothstep(-0.05,0.22,h)); c=mix(c,topC,smoothstep(0.18,0.68,h)); gl_FragColor=vec4(c,1.0); }'
+    });
+    skyMesh = new THREE.Mesh(new THREE.SphereGeometry(7500, 32, 20), skyMat);
+    skyMesh.frustumCulled = false;
+    scene.add(skyMesh);
+
+    var c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    var g = c.getContext('2d');
+    var rg = g.createRadialGradient(128, 128, 10, 128, 128, 124);
+    rg.addColorStop(0, 'rgba(255,255,245,1)');
+    rg.addColorStop(0.25, 'rgba(255,220,145,0.85)');
+    rg.addColorStop(0.6, 'rgba(255,130,80,0.22)');
+    rg.addColorStop(1, 'rgba(255,120,60,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+    sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, blending: THREE.AdditiveBlending }));
+    sunSprite.scale.set(780, 780, 1);
+    sunSprite.position.set(3600, 1100, -3800);
+    scene.add(sunSprite);
+
+    var cMat = new THREE.MeshBasicMaterial({ color: 0xffeef0, transparent: true, opacity: 0.30, depthWrite: false });
+    for (var i = 0; i < 80; i++) {
+      var cg = new THREE.Group();
+      for (var p = 0; p < 3; p++) {
+        var m = new THREE.Mesh(new THREE.SphereGeometry(62 + Math.random() * 48, 10, 8), cMat);
+        m.scale.set(2.3, 0.36, 1.3);
+        m.position.set((p - 1) * 60, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 34);
+        cg.add(m);
+      }
+      cg.position.set((Math.random() - 0.5) * 8400, 260 + Math.random() * 230, (Math.random() - 0.5) * 8400);
+      scene.add(cg);
+      clouds.push(cg);
+    }
+    applyAtmosphere(0);
+  }
+
+  function applyAtmosphere(idx) {
+    atmoIdx = idx % 4;
+    var presets = [
+      { top: 0x0e1a42, mid: 0xa63c6e, bot: 0xffa662, sun: 0xffd2a0, sky: 0x627ab5, fog: 0x4b2f52, fd: 0.00018, sunVis: true },
+      { top: 0x0f3b8c, mid: 0x4f9cf9, bot: 0xdbeafe, sun: 0xfffef5, sky: 0x93c5fd, fog: 0x9ec5e8, fd: 0.00015, sunVis: true },
+      { top: 0x1a0b2e, mid: 0xb91c48, bot: 0xf97316, sun: 0xff9b54, sky: 0x7c3a66, fog: 0x451a36, fd: 0.00022, sunVis: true },
+      { top: 0x020612, mid: 0x0b1633, bot: 0x1e1b4b, sun: 0x7dd3fc, sky: 0x253b6e, fog: 0x081024, fd: 0.00024, sunVis: false }
+    ];
+    var p = presets[atmoIdx];
+    skyMat.uniforms.topC.value.setHex(p.top);
+    skyMat.uniforms.midC.value.setHex(p.mid);
+    skyMat.uniforms.botC.value.setHex(p.bot);
+    terrainMat.uniforms.uSunColor.value.setHex(p.sun);
+    terrainMat.uniforms.uSkyColor.value.setHex(p.sky);
+    terrainMat.uniforms.uFogColor.value.setHex(p.fog);
+    terrainMat.uniforms.uFogDensity.value = p.fd;
+    sunSprite.visible = p.sunVis;
+  }
+
+  function buildPeaksThermalsAndEagles() {
+    var crossMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+
+    for (var i = 0; i < PEAKS.length; i++) {
+      var pk = PEAKS[i];
+      var py = getTerrainY(pk.x, pk.z);
+      pk.y = py;
+
+      var grp = new THREE.Group();
+      var vB = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 22, 8), crossMat); vB.position.y = 11; grp.add(vB);
+      var hB = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 11, 8), crossMat); hB.rotation.z = Math.PI / 2; hB.position.y = 16.5; grp.add(hB);
+
+      // Anello più stretto (raggio 19 invece di 26) per maggiore precisione e sfida!
+      var ring = new THREE.Mesh(
+        new THREE.TorusGeometry(19, 1.3, 12, 36),
+        new THREE.MeshBasicMaterial({ color: 0xffb800, transparent: true, opacity: 0.9 })
+      );
+      ring.position.y = 28;
+      grp.add(ring);
+
+      var beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.8, 9, 480, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xffb800, transparent: true, opacity: 0.22, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      beam.position.y = 240;
+      grp.add(beam);
+
+      grp.position.set(pk.x, py, pk.z);
+      scene.add(grp);
+      peakMeshes.push({ grp: grp, ring: ring, beam: beam, done: false });
+    }
+
+    // Correnti Termiche posizionate strategicamente lungo le vallate tra una vetta e la successiva
+    for (var t = 0; t < PEAKS.length - 1; t++) {
+      var a = PEAKS[t], b = PEAKS[t + 1];
+      var num = Math.hypot(b.x - a.x, b.z - a.z) > 1400 ? 3 : 2;
+      for (var n = 1; n <= num; n++) {
+        var frac = n / (num + 1);
+        var tx = a.x + (b.x - a.x) * frac + (Math.random() - 0.5) * 140;
+        var tz = a.z + (b.z - a.z) * frac + (Math.random() - 0.5) * 140;
+        var ty = getTerrainY(tx, tz);
+
+        var tGrp = new THREE.Group();
+        var rings = [];
+        for (var r = 0; r < 5; r++) {
+          var tr = new THREE.Mesh(
+            new THREE.TorusGeometry(20 + r * 2.5, 0.7, 8, 24),
+            new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending })
+          );
+          tr.rotation.x = Math.PI / 2; tr.position.y = r * 52;
+          tGrp.add(tr); rings.push(tr);
+        }
+        tGrp.position.set(tx, ty + 14, tz);
+        scene.add(tGrp);
+        thermals.push({ x: tx, y: ty, z: tz, grp: tGrp, rings: rings });
+      }
+    }
+    // Termiche extra nelle vallate trasversali per lunghe tratte casuali
+    var extraThermals = [
+      [-1900, -2400], [-1800, -1350], [-1150, -100],
+      [250, -250], [320, 620], [2150, 2450],
+      [-1050, 520], [1150, 1450]
+    ];
+    for (var et = 0; et < extraThermals.length; et++) {
+      var etx = extraThermals[et][0], etz = extraThermals[et][1];
+      var ety = getTerrainY(etx, etz);
+      var etGrp = new THREE.Group();
+      var eRings = [];
+      for (var er = 0; er < 5; er++) {
+        var etr = new THREE.Mesh(
+          new THREE.TorusGeometry(20 + er * 2.5, 0.7, 8, 24),
+          new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending })
+        );
+        etr.rotation.x = Math.PI / 2; etr.position.y = er * 52;
+        etGrp.add(etr); eRings.push(etr);
+      }
+      etGrp.position.set(etx, ety + 14, etz);
+      scene.add(etGrp);
+      thermals.push({ x: etx, y: ety, z: etz, grp: etGrp, rings: eRings });
+    }
+
+    var eagleMat = new THREE.MeshBasicMaterial({ color: 0x1e1410, side: THREE.DoubleSide });
+    for (var e = 0; e < 12; e++) {
+      var eg = new THREE.Group();
+      var wL = new THREE.Mesh(new THREE.PlaneGeometry(7, 2.2), eagleMat); wL.position.x = -3.5; wL.rotation.x = -Math.PI / 2;
+      var wR = new THREE.Mesh(new THREE.PlaneGeometry(7, 2.2), eagleMat); wR.position.x = 3.5; wR.rotation.x = -Math.PI / 2;
+      eg.add(wL, wR); scene.add(eg);
+      eagles.push({
+        grp: eg, wL: wL, wR: wR,
+        cx: (Math.random() - 0.5) * 4800, cz: (Math.random() - 0.5) * 4800,
+        cy: 280 + Math.random() * 140, rad: 95 + Math.random() * 90,
+        ang: Math.random() * 6, spd: 0.35 + Math.random() * 0.25
+      });
+    }
+  }
+
+  function buildWingsuitAndTrails() {
+    var grp = new THREE.Group();
+    var suitMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.4, roughness: 0.3 });
+    var wingMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x003344, roughness: 0.4, side: THREE.DoubleSide });
+    var accentMat = new THREE.MeshBasicMaterial({ color: 0xffb800 });
+
+    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 2.1, 12), suitMat);
+    body.rotation.x = Math.PI / 2; grp.add(body);
+    var helmet = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+    helmet.position.set(0, 0.08, 1.15); grp.add(helmet);
+
+    var ws = new THREE.Shape();
+    ws.moveTo(0, 1.0); ws.lineTo(2.4, -0.35); ws.lineTo(1.7, -1.05);
+    ws.lineTo(0, -0.85); ws.lineTo(-1.7, -1.05); ws.lineTo(-2.4, -0.35); ws.closePath();
+    var wingGeo = new THREE.ShapeGeometry(ws); wingGeo.rotateX(Math.PI / 2);
+    grp.add(new THREE.Mesh(wingGeo, wingMat));
+
+    var tipL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.75), accentMat); tipL.position.set(-2.15, 0, -0.55);
+    var tipR = tipL.clone(); tipR.position.x = 2.15;
+    grp.add(tipL, tipR);
+
+    var pLight = new THREE.PointLight(0xffffff, 1.1, 25); pLight.position.set(0, 4, 2); grp.add(pLight);
+    scene.add(grp);
+    pilot.mesh = grp;
+
+    function makeTrail(col) {
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(45 * 3), 3));
+      var line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.72 }));
+      line.frustumCulled = false; scene.add(line); return line;
+    }
+    pilot.trailL = makeTrail(0x00f0ff);
+    pilot.trailR = makeTrail(0x00f0ff);
+  }
+
+  function updateTrails(isProx) {
+    var tipL = new THREE.Vector3(-2.25, 0, -0.65).applyEuler(pilot.mesh.rotation).add(pilot.mesh.position);
+    var tipR = new THREE.Vector3( 2.25, 0, -0.65).applyEuler(pilot.mesh.rotation).add(pilot.mesh.position);
+    pilot.ptsL.unshift(tipL.x, tipL.y, tipL.z);
+    pilot.ptsR.unshift(tipR.x, tipR.y, tipR.z);
+    if (pilot.ptsL.length > 45 * 3) { pilot.ptsL.length = 45 * 3; pilot.ptsR.length = 45 * 3; }
+
+    var colHex = isProx ? 0xffb800 : 0x00f0ff;
+    pilot.trailL.material.color.setHex(colHex);
+    pilot.trailR.material.color.setHex(colHex);
+
+    var aL = pilot.trailL.geometry.attributes.position.array;
+    var aR = pilot.trailR.geometry.attributes.position.array;
+    for (var i = 0; i < aL.length; i++) {
+      aL[i] = pilot.ptsL[i] !== undefined ? pilot.ptsL[i] : tipL.x;
+      aR[i] = pilot.ptsR[i] !== undefined ? pilot.ptsR[i] : tipR.x;
+    }
+    pilot.trailL.geometry.attributes.position.needsUpdate = true;
+    pilot.trailR.geometry.attributes.position.needsUpdate = true;
+  }
+
+  // =========================================================================
+  // LOGICA DI TAPPA, SONAR, VENTO & GAME OVER
+  // =========================================================================
+  function calcLegTime(fromX, fromZ, peak) {
+    var d = Math.hypot(peak.x - fromX, peak.z - fromZ);
+    // Tempo calibrato per essere sfidante ma sempre raggiungibile (circa 18s base + distanza/42)
+    return Math.round(22 + d / 68);
+  }
+
+  function showBanner(kicker, title, sub, dur) {
+    document.getElementById('bKicker').textContent = kicker;
+    document.getElementById('bTitle').textContent = title;
+    document.getElementById('bSub').textContent = sub;
+    document.getElementById('banner').classList.add('show');
+    bannerTimer = dur || 3.4;
+  }
+
+  function triggerGameOver(reason, desc) {
+    activeFlight = false;
+    document.getElementById('goReason').textContent = reason;
+    document.getElementById('goText').textContent = desc + ' · Vette conquistate: ' + currentPeakIdx + '/11 · Punteggio: ' + score.toLocaleString('it-IT') + ' PT.';
+    document.getElementById('gameover').classList.add('open');
+  }
+
+  function triggerSonarPulse() {
+    if (!started || !activeFlight) return;
+    sonarActive = true;
+    sonarRadius = 18;
+    sonarStrength = 1.0;
+    terrainMat.uniforms.uSonarOrigin.value.set(pilot.x, pilot.y, pilot.z);
+    Audio3D.sonar();
+
+    if (pilot.energy >= 28) {
+      pilot.energy -= 28;
+      pilot.y += 12;
+      pilot.pitch = Math.min(0.42, pilot.pitch + 0.16);
+      pilot.speed = Math.min(165, pilot.speed + 20);
+    }
+  }
+
+  function refreshPeakVisuals() {
+    var activeRealIdx = currentPeakIdx < routeOrder.length ? routeOrder[currentPeakIdx] : -1;
+    for (var i = 0; i < peakMeshes.length; i++) {
+      var pm = peakMeshes[i];
+      if (pm.done) {
+        pm.ring.material.color.setHex(0x22c55e);
+        pm.beam.material.color.setHex(0x22c55e);
+        pm.beam.material.opacity = 0.07;
+      } else if (i === activeRealIdx) {
+        pm.ring.material.color.setHex(0xffb800);
+        pm.beam.material.color.setHex(0xffb800);
+        pm.beam.material.opacity = 0.36;
+      } else {
+        pm.ring.material.color.setHex(0x00f0ff);
+        pm.beam.material.color.setHex(0x00f0ff);
+        pm.beam.material.opacity = 0.11;
+      }
+    }
+  }
+
+  function windDirLabel(ang) {
+    var dirs = ['S', 'SO', 'O', 'NO', 'N', 'NE', 'E', 'SE'];
+    var deg = ((ang * 180 / Math.PI) % 360 + 360) % 360;
+    return dirs[Math.round(deg / 45) % 8];
+  }
+
+  // =========================================================================
+  // FISICA DI VOLO AVANZATA (VENTO LATERALE, SINK RATE, 3 SCUDI, TIMER)
+  // =========================================================================
+  function updateFlight(dt) {
+    if (!activeFlight) return;
+
+    if (crashInvuln > 0) crashInvuln -= dt;
+
+    // Timer di tappa
+    legTimer -= dt;
+    if (legTimer <= 0) {
+      legTimer = 0;
+      Audio3D.crash();
+      var curPk = getCurrentPeak(); triggerGameOver('TEMPO SCADUTO', 'Non hai raggiunto ' + (curPk ? curPk.name : 'la vetta') + ' in tempo!');
+      return;
+    }
+
+    // Vento dinamico in quota + raffiche improvvise sopra i 2.350 m
+    windGustTimer -= dt;
+    if (windGustTimer <= 0) {
+      windGustTimer = 5 + Math.random() * 6;
+      windAngle += (Math.random() - 0.5) * 1.1;
+      windStrength = 10 + Math.random() * 16; // 10..26
+    }
+    var highAltGust = pilot.y > 280 ? 1.35 : 1.0;
+    var gustActive = windStrength * highAltGust > 23;
+
+    var lf = keys['KeyA'] || keys['ArrowLeft'];
+    var rt = keys['KeyD'] || keys['ArrowRight'];
+    var dive = keys['KeyW'] || keys['ArrowUp'];
+    var climb = keys['KeyS'] || keys['ArrowDown'];
+    var boost = (keys['ShiftLeft'] || keys['ShiftRight']) && pilot.energy > 6;
+
+    // Virata e leggera turbolenza se raffica forte
+    var turb = gustActive ? Math.sin(gameTime * 9) * 0.08 : 0;
+    var targetRoll = (lf ? -0.82 : (rt ? 0.82 : 0)) + turb;
+    pilot.roll += (targetRoll - pilot.roll) * Math.min(1, dt * 6.2);
+    pilot.yaw -= pilot.roll * dt * 1.48;
+
+    var targetPitch = dive ? -0.60 : (climb ? 0.38 : -0.11);
+    pilot.pitch += (targetPitch - pilot.pitch) * Math.min(1, dt * 4.8);
+
+    // Fisica energetica più impegnativa: serve picchiare o cercare termiche/prossimità
+    var gravityAccel = -Math.sin(pilot.pitch) * 72;
+    pilot.speed += gravityAccel * dt;
+    if (boost) {
+      pilot.speed += 64 * dt;
+      pilot.energy = Math.max(0, pilot.energy - dt * 30);
+    } else {
+      pilot.energy = Math.min(100, pilot.energy + dt * 3.8); // rigenerazione lenta -> spinge a fare volo radente!
+    }
+    pilot.speed = Math.max(48, Math.min(190, pilot.speed));
+
+    var cosP = Math.cos(pilot.pitch);
+    // Deriva laterale del vento reale
+    var wx = Math.sin(windAngle) * windStrength * highAltGust * 0.45;
+    var wz = Math.cos(windAngle) * windStrength * highAltGust * 0.45;
+
+    pilot.x += (Math.sin(pilot.yaw) * cosP * pilot.speed + wx) * dt;
+    pilot.z += (Math.cos(pilot.yaw) * cosP * pilot.speed + wz) * dt;
+    // Sink rate più marcato (perde quota se non gestisci velocità e termiche)
+    pilot.y += (Math.sin(pilot.pitch) * pilot.speed - 6.8) * dt;
+
+    if (Math.abs(pilot.x) > HALF - 160 || Math.abs(pilot.z) > HALF - 160) {
+      var toCenter = Math.atan2(-pilot.x, -pilot.z);
+      pilot.yaw += Math.sin(toCenter - pilot.yaw) * dt * 2.5;
+    }
+    pilot.y = Math.min(680, pilot.y);
+
+    // Correnti Termiche Ascensionali
+    var inThermal = false;
+    for (var t = 0; t < thermals.length; t++) {
+      var th = thermals[t];
+      for (var r = 0; r < th.rings.length; r++) {
+        th.rings[r].position.y = ((th.rings[r].position.y + dt * 45) % 260);
+      }
+      if (Math.hypot(pilot.x - th.x, pilot.z - th.z) < 38 && pilot.y < th.y + 340) {
+        pilot.y += 88 * dt;
+        pilot.energy = Math.min(100, pilot.energy + dt * 42);
+        inThermal = true;
+      }
+    }
+
+    // Impatto con la roccia (3 scudi!) vs Volo Radente di Cresta
+    var groundY = getTerrainY(pilot.x, pilot.z);
+    var clearance = pilot.y - groundY;
+    var isProx = clearance < 24 && clearance > 3.8;
+
+    if (clearance <= 3.8) {
+      if (crashInvuln <= 0) {
+        shields--;
+        crashInvuln = 2.2;
+        Audio3D.crash();
+        mult = 1; proxCharge = 0;
+        if (shields <= 0) {
+          triggerGameOver('IMPATTO SU CRESTA', 'La tuta alare ha esaurito gli scudi contro le pareti rocciose!');
+          return;
+        }
+        showBanner('IMPATTO ROCCIA! (' + shields + '/3 SCUDI)', 'RECUPERO D\'EMERGENZA', 'Attento alle creste e al vento laterale!', 2.3);
+      }
+      pilot.y = groundY + 34;
+      pilot.pitch = 0.25;
+      pilot.speed = Math.max(78, pilot.speed * 0.72);
+    } else if (isProx) {
+      proxCharge = Math.min(100, proxCharge + dt * 42);
+      pilot.energy = Math.min(100, pilot.energy + dt * 28);
+      mult = proxCharge > 75 ? 5 : (proxCharge > 40 ? 3 : 2);
+      score += Math.round(pilot.speed * dt * mult * 1.6);
+    } else {
+      proxCharge = Math.max(0, proxCharge - dt * 20);
+      if (proxCharge <= 0) mult = 1;
+    }
+
+    var pb = document.getElementById('prox-badge');
+    if (inThermal) {
+      pb.textContent = '🌪️ CORRENTE TERMICA! SALITA RAPIDA';
+      pb.classList.add('show');
+    } else if (isProx) {
+      pb.textContent = '🔥 VOLO RADENTE DI CRESTA! x' + mult + ' · +ENERGIA';
+      pb.classList.add('show');
+    } else if (gustActive) {
+      pb.textContent = '🌬️ RAFFICA IN QUOTA! COMPENSA LA VIRATA';
+      pb.classList.add('show');
+    } else {
+      pb.classList.remove('show');
+    }
+
+    // Conquista della Vetta Over 2000 corrente nella sequenza casuale
+    if (currentPeakIdx < routeOrder.length) {
+      var realIdx = routeOrder[currentPeakIdx];
+      var target = PEAKS[realIdx];
+      var dPeak = Math.hypot(pilot.x - target.x, pilot.z - target.z);
+      var dAlt = Math.abs(pilot.y - (target.y + 28));
+      if (dPeak < 33 && dAlt < 34) {
+        peakMeshes[realIdx].done = true;
+        var timeBonus = Math.round(legTimer * 25);
+        var pts = 1500 * mult + timeBonus;
+        score += pts;
+        pilot.energy = 100;
+        pilot.y = Math.max(pilot.y + 62, target.y + 105);
+        pilot.speed = Math.min(165, pilot.speed + 32);
+        Audio3D.summitBell();
+        triggerSonarPulse();
+
+        currentPeakIdx++;
+        refreshPeakVisuals();
+
+        if (currentPeakIdx >= routeOrder.length) {
+          activeFlight = false;
+          document.getElementById('vicText').textContent =
+            'Hai conquistato tutte e 11 le Vette Over 2000 dell\'Appennino nella rotta casuale con ' + score.toLocaleString('it-IT') + ' punti e ' + shields + '/3 scudi rimasti!';
+          document.getElementById('victory').classList.add('open');
+        } else {
+          var nxt = getCurrentPeak();
+          legTimer = calcLegTime(pilot.x, pilot.z, nxt);
+          showBanner('VETTA CONQUISTATA! +' + pts + ' PT', target.name + ' (' + target.alt + ' m)', 'Prossima (' + (currentPeakIdx + 1) + '/11): ' + nxt.name + ' (' + nxt.group + ') · ' + legTimer + 's', 3.6);
+        }
+      }
+    }
+
+    pilot.mesh.position.set(pilot.x, pilot.y, pilot.z);
+    pilot.mesh.rotation.order = 'YXZ';
+    pilot.mesh.rotation.y = pilot.yaw;
+    pilot.mesh.rotation.x = -pilot.pitch;
+    pilot.mesh.rotation.z = -pilot.roll;
+    pilot.mesh.visible = (camMode === 0);
+
+    updateTrails(isProx || inThermal);
+    Audio3D.updateWind(pilot.speed, isProx, gustActive);
+  }
+
+  function placeCardinal(elId, worldAngle) {
+    var rel = worldAngle - pilot.yaw;
+    while (rel > Math.PI) rel -= Math.PI * 2;
+    while (rel < -Math.PI) rel += Math.PI * 2;
+    var el = document.getElementById(elId);
+    if (Math.abs(rel) > Math.PI * 0.72) {
+      el.style.display = 'none';
+    } else {
+      el.style.display = 'block';
+      el.style.left = (50 - (rel / (Math.PI * 0.72)) * 46) + '%';
+    }
+  }
+
+  function updateWorldAndHUD(dt) {
+    if (sonarActive) {
+      sonarRadius += dt * 920;
+      sonarStrength = Math.max(0, 1.0 - sonarRadius / 3800);
+      terrainMat.uniforms.uSonarRadius.value = sonarRadius;
+      terrainMat.uniforms.uSonarPower.value = sonarStrength;
+      if (sonarStrength <= 0) sonarActive = false;
+    }
+
+    for (var i = 0; i < peakMeshes.length; i++) peakMeshes[i].ring.rotation.y += dt * 1.6;
+    for (var e = 0; e < eagles.length; e++) {
+      var eg = eagles[e];
+      eg.ang += eg.spd * dt;
+      eg.grp.position.set(eg.cx + Math.cos(eg.ang) * eg.rad, eg.cy + Math.sin(eg.ang * 2) * 8, eg.cz + Math.sin(eg.ang) * eg.rad);
+      eg.grp.rotation.y = -eg.ang;
+      var flap = Math.sin(gameTime * 7 + e) * 0.35;
+      eg.wL.rotation.z = flap; eg.wR.rotation.z = -flap;
+    }
+
+    var fwdX = Math.sin(pilot.yaw) * Math.cos(pilot.pitch);
+    var fwdY = Math.sin(pilot.pitch);
+    var fwdZ = Math.cos(pilot.yaw) * Math.cos(pilot.pitch);
+
+    if (camMode === 0) {
+      var tx = pilot.x - fwdX * 13.5;
+      var tz = pilot.z - fwdZ * 13.5;
+      var ty = Math.max(getTerrainY(tx, tz) + 3.5, pilot.y - fwdY * 13.5 + 3.8);
+      var sm = 1 - Math.exp(-9 * dt);
+      camera.position.x += (tx - camera.position.x) * sm;
+      camera.position.y += (ty - camera.position.y) * sm;
+      camera.position.z += (tz - camera.position.z) * sm;
+      camera.lookAt(pilot.x + fwdX * 35, pilot.y + fwdY * 35, pilot.z + fwdZ * 35);
+    } else {
+      camera.position.set(pilot.x + fwdX * 1.4, pilot.y + 0.5, pilot.z + fwdZ * 1.4);
+      camera.lookAt(pilot.x + fwdX * 60, pilot.y + fwdY * 60, pilot.z + fwdZ * 60);
+    }
+    if (skyMesh) skyMesh.position.copy(camera.position);
+
+    document.getElementById('hudAlt').textContent = worldYToMeters(pilot.y).toLocaleString('it-IT');
+    document.getElementById('hudSpd').textContent = Math.round(pilot.speed * 1.85);
+    document.getElementById('hudWindDir').textContent = windDirLabel(windAngle);
+    document.getElementById('hudWindSpd').textContent = Math.round(windStrength * 2.1) + ' km/h';
+    document.getElementById('barEnergy').style.width = pilot.energy + '%';
+    document.getElementById('barProx').style.width = proxCharge + '%';
+    document.getElementById('hudScore').textContent = score.toLocaleString('it-IT') + ' PT';
+    document.getElementById('hudPeaks').textContent = 'Vette: ' + currentPeakIdx + ' / ' + PEAKS.length;
+    document.getElementById('hudMult').textContent = 'x' + mult;
+
+    var shStr = '';
+    for (var s = 0; s < 3; s++) shStr += s < shields ? '🛡️' : '✖️';
+    document.getElementById('hudShields').textContent = shStr;
+
+    var timerEl = document.getElementById('hudTimer');
+    timerEl.textContent = '⏱ ' + Math.ceil(legTimer) + 's';
+    if (legTimer <= 10) timerEl.classList.add('low'); else timerEl.classList.remove('low');
+
+    // Punti cardinali sulla bussola (N = -Z -> atan2(0,-1)=PI, E = +X -> PI/2, S = +Z -> 0, O = -X -> -PI/2)
+    placeCardinal('cardN', Math.PI);
+    placeCardinal('cardE', Math.PI / 2);
+    placeCardinal('cardS', 0);
+    placeCardinal('cardO', -Math.PI / 2);
+
+    var pk = getCurrentPeak();
+    if (pk) {
+      document.getElementById('hudTargetName').textContent = (currentPeakIdx + 1) + '/' + PEAKS.length + ' · ' + pk.name + ' (' + pk.alt + ' m)';
+      document.getElementById('hudGroup').textContent = pk.group;
+      document.getElementById('hudDist').textContent = Math.round(Math.hypot(pk.x - pilot.x, pk.z - pilot.z)) + ' m';
+
+      var targetAngle = Math.atan2(pk.x - pilot.x, pk.z - pilot.z);
+      var rel = targetAngle - pilot.yaw;
+      while (rel > Math.PI) rel -= Math.PI * 2;
+      while (rel < -Math.PI) rel += Math.PI * 2;
+      var pct = 50 - (rel / (Math.PI * 0.72)) * 46;
+      document.getElementById('compassMarker').style.left = Math.max(4, Math.min(96, pct)) + '%';
+    }
+
+    drawRadar();
+  }
+
+  function drawRadar() {
+    var cv = document.getElementById('radar'), g = cv.getContext('2d');
+    var W = cv.width, H = cv.height, cx = W / 2, cy = H / 2;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = 'rgba(5, 10, 22, 0.92)'; g.fillRect(0, 0, W, H);
+
+    g.strokeStyle = 'rgba(0, 240, 255, 0.2)'; g.lineWidth = 1;
+    g.beginPath(); g.arc(cx, cy, W * 0.25, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(cx, cy, W * 0.44, 0, Math.PI * 2); g.stroke();
+
+    function toR(wx, wz) {
+      var dx = (wx - pilot.x) * 0.022;
+      var dz = (wz - pilot.z) * 0.022;
+      var c = Math.cos(pilot.yaw), s = Math.sin(pilot.yaw);
+      return { x: cx - (dx * c - dz * s), y: cy - (dx * s + dz * c) };
+    }
+
+    // Linea della rotta casuale rimanente tra le vette
+    g.strokeStyle = 'rgba(255, 184, 0, 0.30)'; g.lineWidth = 1.5;
+    g.beginPath();
+    var firstPt = true;
+    for (var l = currentPeakIdx; l < routeOrder.length; l++) {
+      var rpk = PEAKS[routeOrder[l]];
+      var lp = toR(rpk.x, rpk.z);
+      if (firstPt) { g.moveTo(lp.x, lp.y); firstPt = false; } else g.lineTo(lp.x, lp.y);
+    }
+    g.stroke();
+
+    g.fillStyle = 'rgba(0, 240, 255, 0.65)';
+    for (var t = 0; t < thermals.length; t++) {
+      var tp = toR(thermals[t].x, thermals[t].z);
+      g.beginPath(); g.arc(tp.x, tp.y, 2.3, 0, Math.PI * 2); g.fill();
+    }
+
+    var activeRealIdx = currentPeakIdx < routeOrder.length ? routeOrder[currentPeakIdx] : -1;
+    for (var i = 0; i < PEAKS.length; i++) {
+      var pp = toR(PEAKS[i].x, PEAKS[i].z);
+      var isTarget = (i === activeRealIdx);
+      g.fillStyle = peakMeshes[i].done ? '#22c55e' : (isTarget ? '#ffb800' : '#94a3b8');
+      g.beginPath(); g.arc(pp.x, pp.y, isTarget ? 5.2 : 3.0, 0, Math.PI * 2); g.fill();
+    }
+
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.moveTo(cx, cy - 6); g.lineTo(cx - 4.5, cy + 5); g.lineTo(cx + 4.5, cy + 5); g.closePath(); g.fill();
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    var dt = Math.min(0.05, clock.getDelta());
+    gameTime += dt;
+    if (bannerTimer > 0) {
+      bannerTimer -= dt;
+      if (bannerTimer <= 0) document.getElementById('banner').classList.remove('show');
+    }
+    updateFlight(dt);
+    updateWorldAndHUD(dt);
+    renderer.render(scene, camera);
+  }
+
+  function resetFlight() {
+    shuffleRoute();
+    currentPeakIdx = 0;
+    score = 0; mult = 1; proxCharge = 0;
+    shields = 3; crashInvuln = 0;
+    windAngle = Math.random() * Math.PI * 2;
+    windStrength = 14; windGustTimer = 5;
+
+    // Decollo dinamico a ~480m dalla prima vetta estratta, verso l'interno della mappa
+    var firstPeak = getCurrentPeak();
+    var toCenterAng = (Math.hypot(firstPeak.x, firstPeak.z) > 120)
+      ? Math.atan2(-firstPeak.x, -firstPeak.z)
+      : (Math.random() * Math.PI * 2);
+    pilot.x = firstPeak.x + Math.sin(toCenterAng) * 480;
+    pilot.z = firstPeak.z + Math.cos(toCenterAng) * 480;
+    pilot.y = Math.max(getTerrainY(pilot.x, pilot.z) + 220, firstPeak.y + 135);
+    pilot.yaw = Math.atan2(firstPeak.x - pilot.x, firstPeak.z - pilot.z);
+    pilot.pitch = -0.06; pilot.roll = 0;
+    pilot.speed = 98; pilot.energy = 100;
+    pilot.ptsL = []; pilot.ptsR = [];
+
+    legTimer = calcLegTime(pilot.x, pilot.z, firstPeak) + 6;
+    for (var i = 0; i < peakMeshes.length; i++) peakMeshes[i].done = false;
+    refreshPeakVisuals();
+
+    document.getElementById('victory').classList.remove('open');
+    document.getElementById('gameover').classList.remove('open');
+    activeFlight = true;
+    triggerSonarPulse();
+    showBanner(
+      'NUOVA ROTTA CASUALE ESTRATTA',
+      '1/11 · ' + firstPeak.name + ' (' + firstPeak.alt + ' m)',
+      firstPeak.group + ' · Tempo tappa: ' + legTimer + 's — Buon volo!',
+      3.8
+    );
+  }
+
+  function initGame() {
+    if (started) return;
+    started = true;
+
+    Audio3D.init();
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.5, 12000);
+    clock = new THREE.Clock();
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    document.getElementById('canvas-wrap').appendChild(renderer.domElement);
+
+    buildMountainTerrain();
+    buildSkyAndAtmosphere();
+    buildPeaksThermalsAndEagles();
+    buildWingsuitAndTrails();
+
+    document.getElementById('splash').classList.add('hidden');
+    document.getElementById('hud').classList.add('visible');
+    document.getElementById('touch-ui').classList.add('visible');
+
+    resetFlight();
+    camera.position.set(pilot.x - Math.sin(pilot.yaw) * 14, pilot.y + 5, pilot.z - Math.cos(pilot.yaw) * 14);
+    animate();
+  }
+
+  document.getElementById('btnStart').addEventListener('click', function() { if (window.THREE) initGame(); });
+  document.getElementById('btnReplayWin').addEventListener('click', resetFlight);
+  document.getElementById('btnReplayLose').addEventListener('click', resetFlight);
+  document.getElementById('btnSonar').addEventListener('click', triggerSonarPulse);
+  document.getElementById('btnCam').addEventListener('click', function() { camMode = (camMode + 1) % 2; });
+  document.getElementById('btnAtmo').addEventListener('click', function() { applyAtmosphere(atmoIdx + 1); });
+  document.getElementById('btnMute').addEventListener('click', function() {
+    Audio3D.muted = !Audio3D.muted;
+    this.textContent = Audio3D.muted ? '🔇 Muto' : '🔊 Audio';
+  });
+
+  window.addEventListener('resize', function() {
+    if (!camera || !renderer) return;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  window.addEventListener('keydown', function(e) {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) !== -1) e.preventDefault();
+    if (!keys[e.code] && started) {
+      if (e.code === 'Space') triggerSonarPulse();
+      else if (e.code === 'KeyC') camMode = (camMode + 1) % 2;
+      else if (e.code === 'KeyT') applyAtmosphere(atmoIdx + 1);
+    }
+    keys[e.code] = true;
+  });
+  window.addEventListener('keyup', function(e) { keys[e.code] = false; });
+
+  var tBtns = document.querySelectorAll('.tbtn');
+  for (var tb = 0; tb < tBtns.length; tb++) {
+    (function(btn) {
+      var k = btn.getAttribute('data-key'), act = btn.getAttribute('data-act');
+      function down(e) { e.preventDefault(); btn.classList.add('active'); if (k) keys[k] = true; if (act === 'sonar') triggerSonarPulse(); }
+      function up(e) { e.preventDefault(); btn.classList.remove('active'); if (k) keys[k] = false; }
+      btn.addEventListener('touchstart', down, { passive: false });
+      btn.addEventListener('touchend', up, { passive: false });
+      btn.addEventListener('mousedown', down);
+      btn.addEventListener('mouseup', up);
+      btn.addEventListener('mouseleave', up);
+    })(tBtns[tb]);
+  }
+})();
+</script>
+</body>
+</html>
