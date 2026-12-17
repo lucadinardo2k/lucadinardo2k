@@ -706,6 +706,141 @@
         justify-content: space-between;
       }
     }
+
+    .footer-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .btn-disclaimer {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+      border-radius: 99px;
+      padding: 0.28rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+    .btn-disclaimer:hover {
+      background: rgba(245, 158, 11, 0.25);
+      border-color: var(--warn);
+      transform: translateY(-1px);
+    }
+
+    /* Modale Disclaimer GPX */
+    .disclaimer-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: rgba(7, 11, 20, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .disclaimer-modal.open {
+      display: flex;
+    }
+    .disclaimer-dialog {
+      width: 100%;
+      max-width: 640px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.97);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+    .disclaimer-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      position: sticky;
+      top: 0;
+      background: rgba(15, 23, 42, 0.98);
+      z-index: 2;
+    }
+    .disclaimer-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fcd34d;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .disclaimer-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s ease;
+    }
+    .disclaimer-close:hover {
+      color: var(--text);
+      border-color: #64748b;
+      background: var(--surface);
+    }
+    .disclaimer-body {
+      padding: 1.15rem 1.35rem;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .disclaimer-body h3 {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.2rem;
+    }
+    .disclaimer-body ul {
+      margin: 0.35rem 0 0 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .disclaimer-acceptance {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 10px;
+      padding: 0.75rem 0.95rem;
+      color: #a7f3d0;
+      font-weight: 500;
+    }
+    .disclaimer-footer {
+      padding: 0.85rem 1.25rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      position: sticky;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.98);
+    }
   
     /* Menu a tendina Giochino nell'header */
     .games-dropdown {
@@ -980,10 +1115,53 @@
 
 <footer class="site-footer">
   <div class="footer-copy">© 2026 Luca Di Nardo · Tutti i diritti riservati</div>
-  <div class="footer-visits" title="Contatore visite della pagina">
-    👁️ Visite: <strong id="visitCounter">—</strong>
+  <div class="footer-right">
+    <button type="button" class="btn-disclaimer" id="btnDisclaimer" title="Leggi il disclaimer sull'utilizzo dei tracciati GPX">
+      ⚠️ Disclaimer GPX
+    </button>
+    <div class="footer-visits" title="Contatore visite della pagina">
+      👁️ Visite: <strong id="visitCounter">—</strong>
+    </div>
   </div>
 </footer>
+
+<div class="disclaimer-modal" id="disclaimerModal" role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle" aria-hidden="true">
+  <div class="disclaimer-dialog">
+    <div class="disclaimer-header">
+      <div class="disclaimer-title" id="disclaimerTitle">⚠️ Disclaimer — Tracciati GPX</div>
+      <button type="button" class="disclaimer-close" id="btnDisclaimerClose" aria-label="Chiudi disclaimer">&times;</button>
+    </div>
+    <div class="disclaimer-body">
+      <p>I tracciati GPX (GPS Exchange Format) messi a disposizione su questo sito sono forniti a titolo informativo e orientativo.</p>
+      <div>
+        <h3>Accuratezza dei dati</h3>
+        <p>I dati GPX possono contenere errori, imprecisioni o informazioni non aggiornate. Percorsi, distanze, dislivelli, tempi di percorrenza e punti di interesse potrebbero non riflettere le condizioni reali del territorio, che possono variare nel tempo a causa di fattori naturali, lavori, divieti temporanei o permanenti e altre circostanze non prevedibili.</p>
+      </div>
+      <div>
+        <h3>Responsabilità dell’utente</h3>
+        <p>L’utilizzo dei tracciati GPX avviene sotto la piena ed esclusiva responsabilità dell’utente. Prima di intraprendere qualsiasi attività basata su tali dati (escursionismo, ciclismo, guida, navigazione o altre attività all’aperto), l’utente è tenuto a:</p>
+        <ul>
+          <li>verificare le condizioni del percorso;</li>
+          <li>consultare mappe ufficiali e fonti aggiornate;</li>
+          <li>valutare il proprio livello di preparazione fisica e tecnica;</li>
+          <li>dotarsi di attrezzatura adeguata e dispositivi di sicurezza.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Limitazione di responsabilità</h3>
+        <p>Il gestore del sito e gli eventuali autori dei tracciati declinano ogni responsabilità per danni diretti o indiretti, perdite, incidenti o inconvenienti derivanti dall’uso, dall’interpretazione o dall’affidamento sui dati GPX scaricati.</p>
+      </div>
+      <div>
+        <h3>Uso consentito</h3>
+        <p>I tracciati GPX sono destinati esclusivamente a un uso personale e non professionale, salvo diversa indicazione. È vietato l’utilizzo per scopi commerciali o la redistribuzione senza autorizzazione, se non espressamente consentito.</p>
+      </div>
+      <p class="disclaimer-acceptance">Scaricando e utilizzando i tracciati GPX, l’utente dichiara di aver letto, compreso e accettato integralmente il presente disclaimer.</p>
+    </div>
+    <div class="disclaimer-footer">
+      <button type="button" class="btn btn-primary" id="btnDisclaimerOk">Ho capito</button>
+    </div>
+  </div>
+</div>
 
 <script>
   // Dataset incorporato direttamente dall'Excel
@@ -1824,6 +2002,36 @@
         dd.classList.remove('open');
         btn.setAttribute('aria-expanded', 'false');
       }
+    });
+  })();
+</script>
+<script>
+  (function() {
+    const btnOpen = document.getElementById('btnDisclaimer');
+    const modal = document.getElementById('disclaimerModal');
+    const btnClose = document.getElementById('btnDisclaimerClose');
+    const btnOk = document.getElementById('btnDisclaimerOk');
+    if (!btnOpen || !modal) return;
+
+    function openModal() {
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeModal() {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    btnOpen.addEventListener('click', openModal);
+    if (btnClose) btnClose.addEventListener('click', closeModal);
+    if (btnOk) btnOk.addEventListener('click', closeModal);
+    modal.addEventListener('click', function(e) {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
     });
   })();
 </script>
