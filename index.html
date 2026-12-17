@@ -1384,7 +1384,7 @@
 
     const linkBox = document.getElementById('driveLinkContainer');
     if (driveLink) {
-      linkBox.innerHTML = `<a href="${driveLink}" target="_blank" rel="noopener" class="btn btn-sm">🔗 Apri GPX su Drive</a>`;
+      linkBox.innerHTML = `<a href="${driveLink}" data-gpx-drive-url="${driveLink}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">🔗 Apri GPX su Drive</a>`;
     } else {
       linkBox.innerHTML = '';
     }
@@ -1782,7 +1782,7 @@
         actionsHtml += `<button class="btn btn-sm btn-map-loaded" onclick="selectPeakTrack(${p.n})">🗺️ Vedi Traccia</button>`;
       }
       if (p.gpx_link) {
-        actionsHtml += `<a href="${p.gpx_link}" target="_blank" rel="noopener" class="btn btn-sm" title="Apri file GPX su Google Drive">GPX Drive</a>`;
+        actionsHtml += `<a href="${p.gpx_link}" data-gpx-drive-url="${p.gpx_link}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" title="Apri file GPX su Google Drive">GPX Drive</a>`;
       }
       if (!actionsHtml) actionsHtml = '<span style="color:var(--text-muted);font-size:0.8rem;">—</span>';
 
@@ -2011,27 +2011,136 @@
     const modal = document.getElementById('disclaimerModal');
     const btnClose = document.getElementById('btnDisclaimerClose');
     const btnOk = document.getElementById('btnDisclaimerOk');
-    if (!btnOpen || !modal) return;
+    if (!modal) return;
 
-    function openModal() {
+    let pendingDriveUrl = null;
+    let pendingDirectHref = null;
+    let pendingDirectDownload = null;
+
+    function openModal(opts) {
+      const data = opts || {};
+      pendingDriveUrl = data.driveUrl || null;
+      pendingDirectHref = data.directHref || null;
+      pendingDirectDownload = data.directDownload || null;
       modal.classList.add('open');
       modal.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
     }
-    function closeModal() {
+
+    function closeModal(clearPending = true) {
+      if (clearPending) {
+        pendingDriveUrl = null;
+        pendingDirectHref = null;
+        pendingDirectDownload = null;
+      }
       modal.classList.remove('open');
       modal.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = '';
     }
 
-    btnOpen.addEventListener('click', openModal);
-    if (btnClose) btnClose.addEventListener('click', closeModal);
-    if (btnOk) btnOk.addEventListener('click', closeModal);
-    modal.addEventListener('click', function(e) {
-      if (e.target === modal) closeModal();
-    });
+    function toDirectDriveDownloadUrl(url) {
+      if (!url) return null;
+      const match = url.match(/\/file\/d\/([^/]+)/) || url.match(/[?&]id=([^&]+)/);
+      if (match && match[1]) {
+        return `https://drive.google.com/uc?export=download&id=${match[1]}`;
+      }
+      return url;
+    }
+
+    function startFileDownload(driveUrl, directHref, fileName) {
+      const targetUrl = toDirectDriveDownloadUrl(driveUrl || directHref);
+      if (!targetUrl) return;
+
+      // 1) Se è un file GPX locale o con download esplicito, usa anchor download
+      if (fileName || (!driveUrl && directHref && directHref.toLowerCase().endsWith('.gpx'))) {
+        const dlAnchor = document.createElement('a');
+        dlAnchor.href = targetUrl;
+        dlAnchor.download = fileName || 'traccia.gpx';
+        dlAnchor.rel = 'noopener noreferrer';
+        dlAnchor.style.display = 'none';
+        document.body.appendChild(dlAnchor);
+        dlAnchor.click();
+        setTimeout(() => dlAnchor.remove(), 1000);
+        return;
+      }
+
+      // 2) Per Google Drive: avvia download diretto tramite iframe nascosto + apri scheda Drive
+      // in modo sincrono sul click di "Ho capito" (così non viene bloccato come popup).
+      if (targetUrl !== (driveUrl || directHref)) {
+        const dlFrame = document.createElement('iframe');
+        dlFrame.style.display = 'none';
+        dlFrame.src = targetUrl;
+        document.body.appendChild(dlFrame);
+        setTimeout(() => dlFrame.remove(), 8000);
+      }
+
+      const viewUrl = driveUrl || directHref;
+      const win = window.open(viewUrl, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        const a = document.createElement('a');
+        a.href = viewUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 1000);
+      }
+    }
+
+    if (btnOpen) {
+      btnOpen.addEventListener('click', function() {
+        openModal(null);
+      });
+    }
+
+    if (btnClose) {
+      btnClose.addEventListener('click', function() {
+        closeModal(true);
+      });
+    }
+
+    if (btnOk) {
+      btnOk.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const dUrl = pendingDriveUrl;
+        const hUrl = pendingDirectHref;
+        const fName = pendingDirectDownload;
+        closeModal(true);
+        if (dUrl || hUrl) {
+          startFileDownload(dUrl, hUrl, fName);
+        }
+      });
+    }
+
+    document.addEventListener('click', function(e) {
+      const driveTrigger = e.target.closest('a[data-gpx-drive-url], a[href*="drive.google.com"], a[download$=".gpx"], a[href$=".gpx"]');
+      if (driveTrigger) {
+        const driveUrl = driveTrigger.getAttribute('data-gpx-drive-url') || (driveTrigger.href && driveTrigger.href.includes('drive.google.com') ? driveTrigger.href : null);
+        const directHref = driveTrigger.getAttribute('href') || null;
+        const directDownload = driveTrigger.getAttribute('download') || (directHref && directHref.toLowerCase().endsWith('.gpx') ? directHref.split('/').pop() : null);
+        if (driveUrl || directHref) {
+          e.preventDefault();
+          e.stopPropagation();
+          openModal({
+            driveUrl: driveUrl,
+            directHref: directHref,
+            directDownload: directDownload
+          });
+        }
+        return;
+      }
+
+      if (e.target === modal) {
+        closeModal(true);
+      }
+    }, true);
+
     document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+      if (e.key === 'Escape' && modal.classList.contains('open')) {
+        closeModal(true);
+      }
     });
   })();
 </script>
