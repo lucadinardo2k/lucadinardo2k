@@ -251,7 +251,7 @@
     <div class="card">
       <div class="badge">Beat 'Em Up Arcade 2.5D &bull; 4 Livelli &bull; Vice-Boss, Trappole &amp; Boss Finale</div>
       <h1 class="title">DOUBLE PEAK: APPENNINO</h1>
-      <p class="subtitle">Il Viscido Conte V. e il suo perfido braccio destro, L'inesperto Prescritto, hanno mandato i loro scagnozzi a invadere il Borgo degli Arrosticini e cementificare le vette Over 2000. Fatti strada a suon di combo tra sentieri, rifugi e trappole fino alla Fortezza!</p>
+      <p class="subtitle">Il Viscido Conte V con i suoi perfidi amici, L'Albergatore Traditore e L'Inesperto Prescritto, hanno mandato i loro scagnozzi a invadere il Borgo degli Arrosticini e cementificare le vette Over 2000. Fatti strada a suon di combo tra sentieri, rifugi e trappole fino alla Fortezza!</p>
 
       <div class="char-grid">
         <button type="button" class="char-btn selected" data-char="luca">
@@ -260,7 +260,7 @@
             <span class="char-tag" style="background:#0284c7;color:#fff;">VELOCE</span>
           </div>
           <div class="char-stats">
-            Combo rapidissime · Calcio volante lungo · Speciale <b>Tornado CAI</b><br>
+            Combo rapidissime · Calcio volante lungo · Speciale <b>Hurricane Kick</b><br>
             Velocità ★★★★★ · Potenza ★★★★☆ · Energia 120 HP
           </div>
         </button>
@@ -270,7 +270,7 @@
             <span class="char-tag" style="background:#dc2626;color:#fff;">POTENTE</span>
           </div>
           <div class="char-stats">
-            Pugni pesanti devastanti · Scaraventa i nemici · Più resistente<br>
+            Pugni pesanti devastanti · Speciale <b>Hurricane Kick</b> · Più resistente<br>
             Velocità ★★★★☆ · Potenza ★★★★★ · Energia 145 HP
           </div>
         </button>
@@ -283,9 +283,9 @@
       <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:1rem;flex-wrap:wrap;">
         <span style="font-size:0.78rem;color:#94a3b8;font-weight:700;">STAGE DI PARTENZA:</span>
         <button type="button" class="mini-btn stage-pick" data-stage="0" style="border-color:#fbbf24;color:#fbbf24;">1. Borgo</button>
-        <button type="button" class="mini-btn stage-pick" data-stage="1">2. Faggeta</button>
+        <button type="button" class="mini-btn stage-pick" data-stage="1">2. Faggeta (Vice-Boss)</button>
         <button type="button" class="mini-btn stage-pick" data-stage="2">3. Cresta (Vice-Boss)</button>
-        <button type="button" class="mini-btn stage-pick" data-stage="3">4. Fortezza Trappole</button>
+        <button type="button" class="mini-btn stage-pick" data-stage="3">4. Fortezza (Boss Finale)</button>
       </div>
       <button type="button" class="btn-start" id="btnPlay">▶ INIZIA LO SCONTRO!</button>
       <p style="margin-top:0.85rem;font-size:0.7rem;color:#94a3b8;opacity:0.85;">Ogni riferimento a persone esistenti o a fatti sono puramente casuali</p>
@@ -359,6 +359,8 @@
   var items = [];
   var crates = [];
   var traps = [];
+  var fallenTrees = [];
+  var crevasses = [];
   var fallingRocks = [];
   var rockSpawnTimer = 2.0;
   var particles = [];
@@ -399,7 +401,13 @@
     whiff: function() { this.tone(420, 160, 0.06, 'triangle', 0.04); },
     jump: function() { this.tone(220, 520, 0.11, 'triangle', 0.07); },
     pickup: function() { this.tone(520, 880, 0.12, 'triangle', 0.09); },
-    special: function() { this.tone(180, 760, 0.28, 'sawtooth', 0.13); },
+    special: function() {
+      this.tone(220, 680, 0.14, 'sawtooth', 0.11);
+      var self = this;
+      setTimeout(function() { self.tone(260, 780, 0.14, 'triangle', 0.10); }, 150);
+      setTimeout(function() { self.tone(300, 880, 0.16, 'sawtooth', 0.11); }, 310);
+      setTimeout(function() { self.tone(360, 960, 0.18, 'triangle', 0.10); }, 470);
+    },
     ko: function() { this.tone(320, 55, 0.34, 'sawtooth', 0.14); },
     go: function() { this.tone(660, 880, 0.12, 'square', 0.07); },
     trapWarn: function() { this.tone(540, 620, 0.06, 'triangle', 0.035); },
@@ -461,7 +469,7 @@
         { triggerX: 680,  spawns: [{ t: 'poacher', x: 1580 }, { t: 'punkgirl', x: 1710 }, { t: 'biker', x: 1820 }] },
         { triggerX: 1750, spawns: [{ t: 'valkyrie', x: 2680 }, { t: 'biker', x: 2800 }, { t: 'poacher', x: 1720 }, { t: 'punkgirl', x: 2890 }] },
         { triggerX: 2900, spawns: [{ t: 'butcher', x: 3860 }, { t: 'valkyrie', x: 3980 }, { t: 'poacher', x: 4060 }] },
-        { triggerX: 4050, spawns: [{ t: 'butcher', x: 5060 }, { t: 'valkyrie', x: 5170 }, { t: 'punkgirl', x: 4960 }] }
+        { triggerX: 4050, spawns: [{ t: 'viceboss2', x: 5060 }, { t: 'valkyrie', x: 5170 }, { t: 'punkgirl', x: 4960 }] }
       ]
     },
     {
@@ -507,7 +515,7 @@
       facing: 1,
       hp: isMarco ? 145 : 120,
       maxHp: isMarco ? 145 : 120,
-      fury: 50, maxFury: 100,
+      fury: 0, maxFury: 100,
       speedX: isMarco ? 265 : 310,
       speedY: isMarco ? 175 : 205,
       baseDmg: isMarco ? 17 : 13,
@@ -520,6 +528,8 @@
       comboStep: 0,
       comboWindow: 0,
       hitDealt: false,
+      specialHitTimer: 0,
+      specialHits: 0,
       invuln: 0,
       weapon: null, // { type: 'pole'|'skewer'|'shovel', uses: 6 }
       walkPhase: 0
@@ -536,7 +546,8 @@
       snake:    { name: 'Serpente del Conte', hp: 38,  spd: 215, dmg: 9,  scale: 0.95, vest: '#15803d', pants: '#14532d', hair: '#22c55e', score: 180, isSnake: true },
       butcher:  { name: 'Macellaio Fornacella', hp: 145, spd: 115, dmg: 16, scale: 1.28, vest: '#991b1b', pants: '#1e293b', hair: '#111827', score: 500, heavy: true },
       viceboss: { name: "L'INESPERTO PRESCRITTO", hp: 230, spd: 162, dmg: 15, scale: 1.26, vest: '#00529f', pants: '#0f172a', hair: '#9ca3af', score: 1000, heavy: true, isViceBoss: true },
-      boss:     { name: 'IL VISCIDO CONTE V.',    hp: 290, spd: 150, dmg: 18, scale: 1.36, vest: '#003399', pants: '#0f172a', hair: '#f1c29b', score: 1500, isBoss: true }
+      viceboss2: { name: "L'ALBERGATORE TRADITORE", hp: 230, spd: 162, dmg: 15, scale: 1.26, vest: '#8e1f2f', pants: '#f8fafc', hair: '#facc15', score: 1000, heavy: true, isViceBoss: true, isRomaViceBoss: true },
+      boss:     { name: 'IL VISCIDO CONTE V',    hp: 290, spd: 150, dmg: 18, scale: 1.36, vest: '#003399', pants: '#0f172a', hair: '#f1c29b', score: 1500, isBoss: true }
     };
     var d = defs[type] || defs.thug;
     return {
@@ -547,7 +558,7 @@
       hp: d.hp, maxHp: d.hp,
       speed: d.spd, dmg: d.dmg, scale: d.scale,
       vest: d.vest, pants: d.pants, hair: d.hair,
-      score: d.score, heavy: !!d.heavy, isFemale: !!d.isFemale, isSnake: !!d.isSnake, isViceBoss: !!d.isViceBoss, isBoss: !!d.isBoss, summonCd: d.isBoss ? 7.5 : 0,
+      score: d.score, heavy: !!d.heavy, isFemale: !!d.isFemale, isSnake: !!d.isSnake, isViceBoss: !!d.isViceBoss, isRomaViceBoss: !!d.isRomaViceBoss, isBoss: !!d.isBoss, summonCd: d.isBoss ? 7.5 : 0,
       state: 'idle', stateTimer: 0,
       attackCd: 0.7 + Math.random() * 0.8,
       hitDealt: false, walkPhase: Math.random() * 6,
@@ -565,6 +576,8 @@
     items = [];
     crates = [];
     traps = [];
+    fallenTrees = [];
+    crevasses = [];
     fallingRocks = [];
     rockSpawnTimer = 2.4;
     particles = [];
@@ -597,6 +610,22 @@
     for (var i = 0; i < crateSpots.length; i++) {
       var cs = crateSpots[i];
       crates.push({ x: cs.x, y: cs.y, hp: 2, drop: cs.drop, hitFlash: 0 });
+    }
+
+    if (st.theme === 'forest') {
+      var treeXs = [920, 1920, 2650, 3550, 4420];
+      for (var fti = 0; fti < treeXs.length; fti++) {
+        fallenTrees.push({ x: treeXs[fti], w: 58, jumpH: 38 });
+      }
+      addPopup(player.x + 240, 355, '🪵 SALTA GLI ALBERI CADUTI IN AVANTI!', '#fbbf24', 2.6);
+    }
+
+    if (st.theme === 'peak') {
+      var crevasseXs = [1050, 2060, 3140, 3860, 4460];
+      for (var cvi = 0; cvi < crevasseXs.length; cvi++) {
+        crevasses.push({ x: crevasseXs[cvi], w: 84, seed: cvi * 17 + 5 });
+      }
+      addPopup(player.x + 250, 355, '🏔️ ATTENZIONE AI CREPACCI: SALTA IN AVANTI!', '#38bdf8', 2.8);
     }
 
     if (st.theme === 'fortress') {
@@ -698,15 +727,20 @@
     }
 
     if (act === 'special') {
-      if (player.fury >= 35 && player.state !== 'special') {
-        player.fury -= 35;
+      if (player.fury >= 60 && player.state !== 'special') {
+        player.fury -= 60;
         player.state = 'special';
-        player.stateTimer = 0.48;
+        player.attackType = 'hurricane';
+        player.stateTimer = 0.72;
+        player.specialHitTimer = 0.04;
+        player.specialHits = 0;
         player.hitDealt = false;
-        player.invuln = 0.55;
+        player.invuln = 0.78;
+        player.z = Math.max(player.z, 26);
+        player.vz = 150;
         SFX.special();
-        spawnHitSparks(player.x, player.y - 55, '#22d3ee', 14);
-        addPopup(player.x, player.y - 110, '⚡ TORNADO OVER 2000!', '#22d3ee', 0.9);
+        spawnHitSparks(player.x, player.y - 58, '#22d3ee', 14);
+        addPopup(player.x, player.y - 118, '🌪️ HURRICANE KICK!', '#22d3ee', 1.0);
       }
       return;
     }
@@ -767,7 +801,7 @@
     currentCombo++;
     comboTimer = 2.0;
     if (currentCombo > maxCombo) maxCombo = currentCombo;
-    player.fury = Math.min(player.maxFury, player.fury + 9);
+    if (player.state !== 'special') player.fury = Math.min(player.maxFury, player.fury + 5);
     score += dmg * 10;
 
     hitStop = knockdown ? 0.065 : 0.038;
@@ -808,14 +842,17 @@
   }
 
   function resolvePlayerAttacks() {
-    if (player.hitDealt) return;
     var isSpec = player.state === 'special';
-    var reachX = isSpec ? 115 : (player.attackType === 'weapon' ? 118 : (player.attackType === 'kick' || player.attackType === 'jumpkick' ? 92 : 78));
-    var reachY = isSpec ? 58 : 38;
+    if (!isSpec && player.hitDealt) return;
+    var reachX = isSpec ? 124 : (player.attackType === 'weapon' ? 118 : (player.attackType === 'kick' || player.attackType === 'jumpkick' ? 92 : 78));
+    var reachY = isSpec ? 56 : 38;
     var dmg = player.baseDmg;
     var knockdown = false;
 
-    if (isSpec) { dmg = Math.round(player.baseDmg * 2.1); knockdown = true; }
+    if (isSpec) {
+      dmg = Math.round(player.baseDmg * 0.95);
+      knockdown = player.specialHits >= 2;
+    }
     else if (player.attackType === 'weapon') {
       dmg = player.weapon.type === 'shovel' ? player.baseDmg + 14 : player.baseDmg + 9;
       knockdown = player.weapon.type === 'shovel';
@@ -874,8 +911,11 @@
     if (player.invuln > 0) player.invuln -= dt;
     if (player.comboWindow > 0) player.comboWindow -= dt;
 
-    // Movimento aereo / gravità
-    if (player.z > 0 || player.vz !== 0) {
+    // Movimento aereo / gravità (durante Hurricane Kick resta sospeso in aria ruotando!)
+    if (player.state === 'special') {
+      player.z += (42 - player.z) * Math.min(1, dt * 12);
+      player.vz = 0;
+    } else if (player.z > 0 || player.vz !== 0) {
       player.vz -= 1550 * dt;
       player.z += player.vz * dt;
       if (player.z <= 0) {
@@ -885,7 +925,37 @@
       }
     }
 
-    if (player.state === 'attack' || player.state === 'special') {
+    if (player.state === 'special') {
+      player.stateTimer -= dt;
+      player.specialHitTimer -= dt;
+      // Spinta orizzontale dell'Hurricane Kick (supera anche tronchi e crepacci!)
+      var hmx = (keys['ArrowRight'] || keys['KeyD'] ? 1 : 0) - (keys['ArrowLeft'] || keys['KeyA'] ? 1 : 0);
+      var hmy = (keys['ArrowDown'] || keys['KeyS'] ? 1 : 0) - (keys['ArrowUp'] || keys['KeyW'] ? 1 : 0);
+      if (joyVec.active) { hmx = joyVec.x; hmy = joyVec.y; }
+      player.x += (player.facing * 235 + hmx * 65) * dt;
+      player.y += hmy * 120 * dt;
+      if (Math.random() < 0.55) {
+        particles.push({
+          x: player.x + (Math.random() - 0.5) * 70,
+          y: player.y - 45 - player.z + (Math.random() - 0.5) * 24,
+          vx: -player.facing * (90 + Math.random() * 110),
+          vy: (Math.random() - 0.5) * 50,
+          r: 3 + Math.random() * 4,
+          color: Math.random() < 0.5 ? 'rgba(34,211,238,0.85)' : 'rgba(253,224,71,0.8)',
+          life: 0.22
+        });
+      }
+      if (player.specialHitTimer <= 0 && player.specialHits < 3) {
+        resolvePlayerAttacks();
+        player.specialHits++;
+        player.specialHitTimer = 0.20;
+      }
+      if (player.stateTimer <= 0) {
+        player.state = 'jump';
+        player.vz = -120;
+        player.attackType = '';
+      }
+    } else if (player.state === 'attack') {
       player.stateTimer -= dt;
       if (player.stateTimer < 0.19 && !player.hitDealt) resolvePlayerAttacks();
       if (player.z > 0) player.x += player.facing * 220 * dt;
@@ -903,8 +973,20 @@
       var my = (keys['ArrowDown'] || keys['KeyS'] ? 1 : 0) - (keys['ArrowUp'] || keys['KeyW'] ? 1 : 0);
       if (joyVec.active) { mx = joyVec.x; my = joyVec.y; }
       if (mx !== 0) player.facing = mx > 0 ? 1 : -1;
+      var prevX = player.x;
       player.x += mx * player.speedX * dt;
       player.y += my * player.speedY * dt;
+      if (fallenTrees.length > 0 && player.z < 38) {
+        for (var fti = 0; fti < fallenTrees.length; fti++) {
+          var ft = fallenTrees[fti];
+          var halfW = ft.w * 0.5 + 16;
+          if (Math.abs(player.x - ft.x) < halfW) {
+            if (prevX <= ft.x - halfW + 4) player.x = ft.x - halfW;
+            else if (prevX >= ft.x + halfW - 4) player.x = ft.x + halfW;
+            else player.x = prevX < ft.x ? ft.x - halfW : ft.x + halfW;
+          }
+        }
+      }
       if (mx !== 0 || my !== 0) {
         player.walkPhase += dt * 11;
         if (player.z === 0) player.state = 'walk';
@@ -918,6 +1000,22 @@
     var maxX = camX + W - 42;
     player.x = Math.max(minX, Math.min(maxX, player.x));
     player.y = Math.max(GROUND_TOP, Math.min(GROUND_BOT, player.y));
+
+    // Controllo caduta nei crepacci (Stage 3) se a terra
+    if (crevasses.length > 0 && player.z <= 2 && player.state !== 'special') {
+      for (var cvi = 0; cvi < crevasses.length; cvi++) {
+        var cv = crevasses[cvi];
+        if (Math.abs(player.x - cv.x) < cv.w * 0.42) {
+          var side = player.x < cv.x ? -1 : 1;
+          player.x = cv.x + side * (cv.w * 0.5 + 24);
+          player.z = 12;
+          player.vz = 320;
+          spawnHitSparks(cv.x, player.y - 10, '#bae6fd', 12);
+          hurtPlayerFromTrap(16, 'CREPACCIO!', side);
+          break;
+        }
+      }
+    }
   }
 
   function updateEnemies(dt) {
@@ -1153,9 +1251,12 @@
           if (sp.t === 'viceboss') {
             SFX.special();
             addPopup(sp.x - 140, 325, "⚽ VICE-BOSS: L'INESPERTO PRESCRITTO!", '#38bdf8', 2.2);
+          } else if (sp.t === 'viceboss2') {
+            SFX.special();
+            addPopup(sp.x - 150, 325, "🐺 VICE-BOSS: L'ALBERGATORE TRADITORE!", '#fbbf24', 2.4);
           } else if (sp.t === 'boss') {
             SFX.special();
-            addPopup(sp.x - 150, 325, '🇪🇺 BOSS FINALE: IL VISCIDO CONTE V.!', '#fbbf24', 2.4);
+            addPopup(sp.x - 150, 325, '🇪🇺 BOSS FINALE: IL VISCIDO CONTE V!', '#fbbf24', 2.4);
           }
         }
       }
@@ -1686,7 +1787,7 @@
     }
   }
 
-  // Disegna un combattente 2.5D in stile arcade fluido (anatomico, zero cubi)
+  // Disegna un combattente 2.5D in stile arcade HD (Luca & Marco potenziati + Hurricane Kick)
   function drawFighter(f, isPlayer) {
     var sx = f.x - camX;
     var sy = f.y;
@@ -1695,7 +1796,7 @@
     // Ombra ellittica a terra
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-    var shScale = Math.max(0.5, 1 - f.z / 320);
+    var shScale = Math.max(0.45, 1 - f.z / 300);
     ctx.beginPath();
     ctx.ellipse(sx, sy + 4, 30 * sc * shScale, 11 * sc * shScale, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1703,10 +1804,16 @@
 
     ctx.save();
     ctx.translate(sx, sy - f.z);
-    ctx.scale(f.facing * sc, sc);
+
+    // Effetto rotazione 360° per l'Hurricane Kick
+    var isHurricane = isPlayer && f.state === 'special';
+    var spinCos = isHurricane ? Math.cos(timeSec * 30) : 1;
+    var spinDir = isHurricane ? (spinCos >= 0 ? 1 : -1) : f.facing;
+    var spinScaleX = isHurricane ? (spinDir * Math.max(0.45, Math.abs(spinCos))) : f.facing;
+    ctx.scale(spinScaleX * sc, sc);
 
     // Lampeggio invulnerabilità / morte
-    if (f.invuln > 0 && Math.floor(timeSec * 20) % 2 === 0) ctx.globalAlpha = 0.55;
+    if (!isHurricane && f.invuln > 0 && Math.floor(timeSec * 20) % 2 === 0) ctx.globalAlpha = 0.55;
     if (f.state === 'dead') ctx.globalAlpha = Math.max(0, f.stateTimer);
 
     // Rendering dedicato per i Serpenti del Boss finale
@@ -1717,7 +1824,6 @@
         ctx.scale(1, -0.5);
         ctx.translate(0, 14);
       }
-      // Corpo sinuoso verde smeraldo con squame
       ctx.strokeStyle = f.state === 'hurt' ? '#ffffff' : '#15803d';
       ctx.lineWidth = 11;
       ctx.lineCap = 'round';
@@ -1727,7 +1833,6 @@
       ctx.quadraticCurveTo(22 + lunge * 0.8, -28, 30 + lunge, -20);
       ctx.stroke();
 
-      // Striscia dorsale verde lime
       ctx.strokeStyle = '#4ade80';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
@@ -1735,7 +1840,6 @@
       ctx.bezierCurveTo(-16, -15 + slither * 6, -4, 2 - slither * 6, 12 + lunge * 0.4, -14);
       ctx.stroke();
 
-      // Testa del serpente + occhio giallo + lingua biforcuta rossa
       ctx.fillStyle = f.state === 'hurt' ? '#ffffff' : '#166534';
       ctx.beginPath();
       ctx.ellipse(32 + lunge, -20, 10, 6.5, 0.1, 0, Math.PI * 2);
@@ -1761,20 +1865,342 @@
     }
 
     var walk = f.state === 'walk' ? Math.sin(f.walkPhase) : 0;
-    var bob = f.state === 'walk' ? Math.abs(Math.sin(f.walkPhase)) * 4 : Math.sin(timeSec * 4) * 1.5;
+    var bob = isHurricane ? 6 : (f.state === 'walk' ? Math.abs(Math.sin(f.walkPhase)) * 4 : Math.sin(timeSec * 4) * 1.5);
 
-    // Aura speciale Tornado
-    if (f.state === 'special') {
-      ctx.save();
-      ctx.strokeStyle = '#22d3ee';
-      ctx.lineWidth = 5;
+    // =======================================================================
+    // RENDERING MIGLIORATO DEDICATO A LUCA & MARCO
+    // =======================================================================
+    if (isPlayer) {
+      var isMarco = (f.name === 'MARCO');
+      var shoulderW = isMarco ? 21 : 18.5;
+
+      // Vortice di vento Hurricane Kick (dietro/attorno al personaggio)
+      if (isHurricane) {
+        ctx.save();
+        var vGrad = ctx.createLinearGradient(-86, -60, 86, -60);
+        vGrad.addColorStop(0, 'rgba(34,211,238,0)');
+        vGrad.addColorStop(0.5, 'rgba(34,211,238,0.65)');
+        vGrad.addColorStop(1, 'rgba(253,224,71,0.85)');
+        ctx.strokeStyle = vGrad;
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.ellipse(0, -56 - bob, 82, 20, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, -34 - bob, 62, 14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Gamba posteriore (in Hurricane Kick piegata sotto al corpo!)
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 15;
       ctx.beginPath();
-      ctx.ellipse(0, -56, 75, 24, 0, 0, Math.PI * 2);
+      if (isHurricane) {
+        ctx.moveTo(-4, -44 - bob);
+        ctx.lineTo(-14, -26 - bob);
+        ctx.lineTo(-4, -14 - bob);
+      } else {
+        ctx.moveTo(-6, -42 - bob);
+        ctx.lineTo(-10 - walk * 16, -9);
+      }
       ctx.stroke();
+
+      // Rifinitura pantalone trekking gamba posteriore
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      if (isHurricane) {
+        ctx.moveTo(-4, -44 - bob);
+        ctx.lineTo(-13, -27 - bob);
+      } else {
+        ctx.moveTo(-6, -42 - bob);
+        ctx.lineTo(-9 - walk * 14, -14);
+      }
+      ctx.stroke();
+
+      // Gamba anteriore (tesa orizzontale in Hurricane Kick o calcio)
+      var isKick = isHurricane || (f.state === 'attack' && (f.attackType === 'kick' || f.attackType === 'jumpkick'));
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 15.5;
+      ctx.beginPath();
+      ctx.moveTo(6, -44 - bob);
+      if (isHurricane) {
+        ctx.lineTo(62, -52 - bob);
+      } else if (isKick) {
+        ctx.lineTo(54, -56 - bob);
+      } else {
+        ctx.lineTo(10 + walk * 16, -9);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#3b4a62';
+      ctx.lineWidth = 9.5;
+      ctx.beginPath();
+      ctx.moveTo(6, -44 - bob);
+      if (isHurricane) {
+        ctx.lineTo(56, -51 - bob);
+      } else if (isKick) {
+        ctx.lineTo(48, -55 - bob);
+      } else {
+        ctx.lineTo(10 + walk * 14, -14);
+      }
+      ctx.stroke();
+
+      // Ginocchiera tecnica scura sulla gamba anteriore
+      if (!isKick) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(4 + walk * 8, -28 - bob * 0.5, 9, 6);
+      }
+
+      // Scarponi da montagna dettagliati (suola Vibram + lacci)
+      if (isHurricane) {
+        // Scarpone posteriore piegato
+        ctx.fillStyle = '#5c2808';
+        ctx.beginPath(); ctx.roundRect(-10, -19 - bob, 16, 10, 4); ctx.fill();
+        // Scarpone anteriore in calcio uragano + scia luminosa
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath(); ctx.roundRect(54, -60 - bob, 19, 13, 5); ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(54, -50 - bob, 19, 3.5);
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(64, -53 - bob, 16, -0.7, 0.9);
+        ctx.stroke();
+      } else if (isKick) {
+        ctx.fillStyle = '#5c2808';
+        ctx.beginPath(); ctx.roundRect(-18 - walk * 16, -13, 18, 11, 3); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.fillRect(-18 - walk * 16, -4, 18, 2.5);
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath(); ctx.roundRect(47, -63 - bob, 18, 12, 4); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.fillRect(47, -53 - bob, 18, 3);
+      } else {
+        // Posteriore
+        ctx.fillStyle = '#451a03';
+        ctx.beginPath(); ctx.roundRect(-19 - walk * 16, -13, 18, 11, 3); ctx.fill();
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(-19 - walk * 16, -4, 18, 3);
+        // Anteriore
+        ctx.fillStyle = '#6b2c0a';
+        ctx.beginPath(); ctx.roundRect(1 + walk * 16, -13, 19, 11, 3); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.fillRect(1 + walk * 16, -4, 19, 3);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(6 + walk * 16, -11, 5, 2);
+      }
+
+      // Zaino tecnico 2K dettagliato con materassino arrotolato e tasca
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.roundRect(-shoulderW - 13, -86 - bob, 17, 42, 7); ctx.fill();
+      ctx.strokeStyle = '#090d16'; ctx.lineWidth = 1.8; ctx.stroke();
+      // Materassino arrotolato sopra lo zaino
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.roundRect(-shoulderW - 14, -92 - bob, 17, 8, 4); ctx.fill();
+      // Tasca colorata + fibbia
+      ctx.fillStyle = f.bandana;
+      ctx.fillRect(-shoulderW - 12, -78 - bob, 13, 14);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-shoulderW - 9, -61 - bob, 7, 3);
+
+      // Braccio posteriore (in guardia)
+      ctx.strokeStyle = f.state === 'hurt' ? '#fff' : f.vest;
+      ctx.lineWidth = isMarco ? 11.5 : 10;
+      ctx.beginPath();
+      ctx.moveTo(-6, -80 - bob);
+      ctx.lineTo(-14 + walk * 8, -64 - bob);
+      ctx.stroke();
+      ctx.strokeStyle = '#eab68d';
+      ctx.lineWidth = isMarco ? 10 : 8.8;
+      ctx.beginPath();
+      ctx.moveTo(-14 + walk * 8, -64 - bob);
+      ctx.lineTo(-4 + walk * 10, -56 - bob);
+      ctx.stroke();
+
+      // Torso atletico con giacca tecnica sfumata, colletto alto e pettorali scolpiti
+      var torsoG = ctx.createLinearGradient(-shoulderW, -90 - bob, shoulderW, -42 - bob);
+      if (f.state === 'hurt') {
+        torsoG.addColorStop(0, '#ffffff'); torsoG.addColorStop(1, '#fecaca');
+      } else if (isMarco) {
+        torsoG.addColorStop(0, '#dc2626'); torsoG.addColorStop(0.55, '#b91c1c'); torsoG.addColorStop(1, '#7f1d1d');
+      } else {
+        torsoG.addColorStop(0, '#38bdf8'); torsoG.addColorStop(0.55, '#0284c7'); torsoG.addColorStop(1, '#075985');
+      }
+      ctx.fillStyle = torsoG;
+      ctx.beginPath();
+      ctx.moveTo(-shoulderW, -86 - bob);
+      ctx.lineTo(shoulderW, -86 - bob);
+      ctx.lineTo(shoulderW - 3, -44 - bob);
+      ctx.lineTo(-shoulderW + 3, -44 - bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(9,13,22,0.75)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      if (f.state !== 'hurt') {
+        // Spalle rinforzate softshell scure + colletto rialzato
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(-shoulderW, -89 - bob, shoulderW * 2, 12, 5);
+        ctx.fill();
+        // Colletto zip
+        ctx.fillStyle = f.bandana;
+        ctx.fillRect(-7, -92 - bob, 14, 6);
+        // Zip verticale centrale
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(2, -84 - bob); ctx.lineTo(2, -46 - bob); ctx.stroke();
+        // Spallacci zaino con fibbie arancio
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-11, -87 - bob, 5, 40);
+        ctx.fillRect(7, -87 - bob, 5, 40);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-11, -66 - bob, 5, 3);
+        ctx.fillRect(7, -66 - bob, 5, 3);
+        // Patch 2K dorata/bianca sul petto
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(-7, -75 - bob, 16, 13, 3); ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 9.5px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('2K', 1, -65 - bob);
+      }
+
+      // Cintura tattica con fibbia metallica
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-shoulderW + 2, -47 - bob, (shoulderW - 2) * 2, 7.5);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(1, -46 - bob, 7, 5.5);
+
+      // Collo
+      ctx.fillStyle = '#dfa880';
+      ctx.fillRect(-4, -95 - bob, 10, 8);
+
+      // Testa scolpita con shading del viso, naso, barba definita e occhi/occhiali
+      var headG = ctx.createRadialGradient(5, -106 - bob, 3, 2, -102 - bob, 18);
+      headG.addColorStop(0, '#fbd3b4');
+      headG.addColorStop(0.7, '#f1c29b');
+      headG.addColorStop(1, '#d49a6f');
+      ctx.fillStyle = headG;
+      ctx.beginPath();
+      ctx.ellipse(2, -103 - bob, 15.5, 16.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(15,23,42,0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Orecchio
+      ctx.fillStyle = '#e5af86';
+      ctx.beginPath(); ctx.arc(-11, -102 - bob, 3.8, 0, Math.PI * 2); ctx.fill();
+
+      // Naso scolpito di profilo
+      ctx.fillStyle = '#e2a87e';
+      ctx.beginPath();
+      ctx.moveTo(15, -104 - bob); ctx.lineTo(19, -99 - bob); ctx.lineTo(14, -98 - bob);
+      ctx.closePath(); ctx.fill();
+
+      // Barba curata (più folta per Marco, sportiva per Luca)
+      ctx.fillStyle = isMarco ? '#291a10' : '#3b2618';
+      ctx.beginPath();
+      ctx.arc(3, -98 - bob, isMarco ? 13 : 11.5, 0.12, Math.PI - 0.35);
+      ctx.fill();
+      // Espressione determinata (bocca)
+      ctx.strokeStyle = '#7c2d12';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(8, -94 - bob); ctx.lineTo(14, -94 - bob); ctx.stroke();
+
+      // Capelli laterali sotto al cappellino
+      ctx.fillStyle = isMarco ? '#1c1917' : '#291a10';
+      ctx.fillRect(-13, -109 - bob, 7, 8);
+
+      // Cappellino tecnico 2K bicolore con visiera curva
+      ctx.fillStyle = f.bandana;
+      ctx.beginPath(); ctx.arc(1, -107 - bob, 16.5, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath(); ctx.arc(3, -112 - bob, 8, Math.PI, Math.PI * 1.8); ctx.fill();
+      // Visiera sagomata
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(4, -110 - bob);
+      ctx.quadraticCurveTo(18, -111 - bob, 24, -106 - bob);
+      ctx.lineTo(4, -106 - bob);
+      ctx.closePath(); ctx.fill();
+
+      // Occhiali da sole sportivi wrap-around con riflesso ghiaccio/oro
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath(); ctx.roundRect(4, -106 - bob, 14.5, 6.5, 2.5); ctx.fill();
+      var lensG = ctx.createLinearGradient(5, -105 - bob, 17, -100 - bob);
+      lensG.addColorStop(0, isMarco ? '#fbbf24' : '#38bdf8');
+      lensG.addColorStop(1, isMarco ? '#f97316' : '#0284c7');
+      ctx.fillStyle = lensG;
+      ctx.beginPath(); ctx.roundRect(6, -105 - bob, 11.5, 4.5, 1.5); ctx.fill();
+      // Riflesso bianco sulla lente
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fillRect(8, -104 - bob, 3.5, 1.5);
+
+      // Braccio anteriore muscoloso (manica corta/arrotolata + avambraccio + guanto MMA)
+      var isPunch = f.state === 'attack' && (f.attackType === 'punch1' || f.attackType === 'punch2' || f.attackType === 'punch3' || f.attackType === 'weapon');
+      var elbowX = isHurricane ? 12 : (isPunch ? 24 : 11 - walk * 5);
+      var elbowY = isHurricane ? -68 - bob : (isPunch ? -78 - bob : -64 - bob);
+      var gx = isHurricane ? 22 : (isPunch ? (f.attackType === 'punch3' ? 58 : 49) : (21 - walk * 10));
+      var gy = isHurricane ? -72 - bob : (isPunch ? (-76 - bob + (f.attackType === 'punch3' ? -15 : 0)) : (-57 - bob));
+
+      // Manica giacca fino al bicipite
+      ctx.strokeStyle = f.state === 'hurt' ? '#fff' : f.vest;
+      ctx.lineWidth = isMarco ? 13 : 11.5;
+      ctx.beginPath(); ctx.moveTo(5, -80 - bob); ctx.lineTo(elbowX, elbowY); ctx.stroke();
+      // Avambraccio nudo muscoloso
+      ctx.strokeStyle = '#f1c29b';
+      ctx.lineWidth = isMarco ? 11 : 9.8;
+      ctx.beginPath(); ctx.moveTo(elbowX, elbowY); ctx.lineTo(gx, gy); ctx.stroke();
+      // Polsino sportivo
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(gx - (gx - elbowX) * 0.22, gy - (gy - elbowY) * 0.22); ctx.lineTo(gx, gy); ctx.stroke();
+
+      // Guanto da combattimento rinforzato + scia sul pugno
+      ctx.fillStyle = f.bandana;
+      ctx.beginPath(); ctx.arc(gx, gy, isMarco ? 8.5 : 7.8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(gx + 1, gy - 4, 4, 3);
+
+      if (isPunch) {
+        ctx.strokeStyle = f.attackType === 'punch3' ? 'rgba(251,191,36,0.75)' : 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(gx - 28, gy - 4); ctx.lineTo(gx - 6, gy - 4); ctx.stroke();
+      }
+
+      // Arma impugnata (Bastoncino CAI, Spiedone Arrosticini, Pala da Neve)
+      if (f.weapon && !isHurricane) {
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(isPunch ? 0.15 : -0.75);
+        if (f.weapon.type === 'pole') {
+          ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(64, 0); ctx.stroke();
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(54, -6, 6, 12);
+        } else if (f.weapon.type === 'skewer') {
+          ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(60, 0); ctx.stroke();
+          ctx.fillStyle = '#9a3412';
+          for (var k = 16; k <= 50; k += 10) ctx.fillRect(k, -5, 7, 10);
+        } else {
+          ctx.strokeStyle = '#92400e'; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(48, 0); ctx.stroke();
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(46, -12, 20, 24);
+        }
+        ctx.restore();
+      }
+
       ctx.restore();
+      return;
     }
 
-    // Gamba posteriore
+    // =======================================================================
+    // RENDERING NEMICI, VICE-BOSS & BOSS FINALE
+    // =======================================================================
     ctx.strokeStyle = f.pants;
     ctx.lineWidth = 14;
     ctx.lineCap = 'round';
@@ -1783,42 +2209,17 @@
     ctx.lineTo(-10 - walk * 16, -8);
     ctx.stroke();
 
-    // Gamba anteriore (calcio o camminata)
     ctx.beginPath();
     ctx.moveTo(6, -42 - bob);
-    if (f.state === 'attack' && (f.attackType === 'kick' || f.attackType === 'jumpkick')) {
-      ctx.lineTo(52, -56 - bob);
-    } else {
-      ctx.lineTo(10 + walk * 16, -8);
-    }
+    ctx.lineTo(10 + walk * 16, -8);
     ctx.stroke();
 
-    // Scarponi da montagna
     ctx.fillStyle = '#451a03';
-    if (f.state === 'attack' && (f.attackType === 'kick' || f.attackType === 'jumpkick')) {
-      ctx.beginPath(); ctx.arc(54, -56 - bob, 8, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.fillRect(-18 - walk * 16, -12, 16, 10);
-      ctx.fillRect(2 + walk * 16, -12, 16, 10);
-    }
+    ctx.fillRect(-18 - walk * 16, -12, 16, 10);
+    ctx.fillRect(2 + walk * 16, -12, 16, 10);
 
-    // Zaino da trekking Logo 2K dietro le spalle per Luca e Marco
-    if (isPlayer) {
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath();
-      ctx.roundRect(-30, -84 - bob, 16, 40, 7);
-      ctx.fill();
-      ctx.fillStyle = f.bandana;
-      ctx.fillRect(-29, -78 - bob, 13, 12);
-      // Cinghietta e tasca zaino
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(-27, -64 - bob, 9, 3);
-    }
-
-    // Torso muscoloso / giacca tecnica (o corporatura grassottella per il Boss finale)
     ctx.fillStyle = f.state === 'hurt' ? '#ffffff' : f.vest;
     if (f.isBoss) {
-      // Corporatura grassottella con pancia sporgente
       ctx.beginPath();
       ctx.ellipse(2, -62 - bob, 27, 27, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -1826,33 +2227,16 @@
       ctx.beginPath();
       ctx.roundRect(-18, -86 - bob, 36, 48, 10);
       ctx.fill();
-      // Dettagli giacca tecnica da escursionista Logo 2K (zip, spallacci zaino, patch "2K")
-      if (isPlayer && f.state !== 'hurt') {
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(-18, -86 - bob, 36, 11); // spalle rinforzate scure
-        // Spallacci zaino sul petto
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(-10, -86 - bob, 5, 38);
-        ctx.fillRect(6, -86 - bob, 5, 38);
-        // Patch "2K" bianca sul petto
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 10px Outfit, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('2K', 1, -63 - bob);
-      }
     }
 
-    // Maglia personalizzata per Boss (Bandiera UE) e Vice-Boss (Maglia Inter)
     if (f.state !== 'hurt') {
       if (f.isBoss) {
-        // Maglia blu Unione Europea tesa sulla pancia con cerchio di 12 stelline gialle
         ctx.save();
         ctx.beginPath();
         ctx.ellipse(2, -62 - bob, 27, 27, 0, 0, Math.PI * 2);
         ctx.clip();
         ctx.fillStyle = '#003399';
         ctx.fillRect(-28, -92 - bob, 60, 60);
-        // Leggera ombra curva sotto la pancia per effetto volume
         ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
         ctx.beginPath();
         ctx.ellipse(2, -40 - bob, 27, 10, 0, 0, Math.PI * 2);
@@ -1867,8 +2251,28 @@
           ctx.fill();
         }
         ctx.restore();
+      } else if (f.isRomaViceBoss) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(-18, -86 - bob, 36, 48, 10);
+        ctx.clip();
+        ctx.fillStyle = '#8e1f2f';
+        ctx.fillRect(-18, -86 - bob, 36, 48);
+        ctx.fillStyle = '#f0bc42';
+        ctx.fillRect(-18, -86 - bob, 36, 7);
+        ctx.fillRect(-18, -45 - bob, 36, 5);
+        ctx.fillRect(12, -86 - bob, 6, 48);
+        ctx.beginPath();
+        ctx.moveTo(2, -76 - bob);
+        ctx.lineTo(11, -76 - bob);
+        ctx.lineTo(11, -69 - bob);
+        ctx.quadraticCurveTo(6.5, -64 - bob, 2, -69 - bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#8e1f2f';
+        ctx.fillRect(4, -74 - bob, 5, 4);
+        ctx.restore();
       } else if (f.isViceBoss) {
-        // Maglietta dell'Inter a strisce verticali nerazzurre + scudetto/stella
         ctx.save();
         ctx.beginPath();
         ctx.roundRect(-18, -86 - bob, 36, 48, 10);
@@ -1877,89 +2281,60 @@
           ctx.fillStyle = stripe % 2 === 0 ? '#090d16' : '#00529f';
           ctx.fillRect(-18 + stripe * 6, -86 - bob, 6, 48);
         }
-        // Stemma circolare oro/blu sul petto
         ctx.fillStyle = '#fbbf24';
-        ctx.beginPath();
-        ctx.arc(7, -73 - bob, 3.8, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(7, -73 - bob, 3.8, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#00529f';
-        ctx.beginPath();
-        ctx.arc(7, -73 - bob, 2.2, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(7, -73 - bob, 2.2, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
     }
 
-    // Cintura / dettaglio giacca
     ctx.fillStyle = '#0f172a';
     if (f.isBoss) {
       ctx.fillRect(-23, -44 - bob, 49, 7);
       ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(6, -44 - bob, 8, 7); // fibbia dorata
+      ctx.fillRect(6, -44 - bob, 8, 7);
     } else {
       ctx.fillRect(-18, -46 - bob, 36, 7);
     }
 
-    // Testa + profilo volto (guance piene e doppio mento per il Boss)
     ctx.fillStyle = '#f1c29b';
     if (f.isBoss) {
-      ctx.beginPath();
-      ctx.ellipse(2, -101 - bob, 18.5, 16.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Doppio mento morbido
-      ctx.beginPath();
-      ctx.ellipse(6, -88 - bob, 11, 5.5, 0.1, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.ellipse(2, -101 - bob, 18.5, 16.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(6, -88 - bob, 11, 5.5, 0.1, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.beginPath();
-      ctx.arc(2, -102 - bob, 16, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(2, -102 - bob, 16, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Capelli / Cappellino escursionista Logo 2K + Occhiali da sole sportivi + Barbetta
-    if (isPlayer) {
-      // Barbetta leggera da escursionista
-      ctx.fillStyle = '#3b2618';
-      ctx.beginPath();
-      ctx.arc(4, -97 - bob, 11, 0.15, Math.PI - 0.35);
-      ctx.fill();
-      // Cappellino / berretto tecnico da montagna (colore firma del personaggio)
-      ctx.fillStyle = f.bandana;
-      ctx.beginPath(); ctx.arc(1, -106 - bob, 16.5, Math.PI, Math.PI * 2); ctx.fill();
-      // Visiera del cappellino rivolta in avanti
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(2, -109 - bob, 20, 4.5);
-      // Occhiali da sole sportivi da alta quota
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(5, -104 - bob, 13, 5.5);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(7, -103 - bob, 9, 3.2);
-    } else if (f.isBoss) {
-      // Viscido Conte V.: completamente pelato con riflesso lucido sulla testa
+    if (f.isBoss) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.beginPath(); ctx.ellipse(-2, -111 - bob, 6, 3, -0.35, 0, Math.PI * 2); ctx.fill();
+    } else if (f.isRomaViceBoss) {
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath(); ctx.arc(0, -106 - bob, 17, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(3, -112 - bob, 10.5, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#facc15';
       ctx.beginPath();
-      ctx.ellipse(-2, -111 - bob, 6, 3, -0.35, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(6, -116 - bob);
+      ctx.quadraticCurveTo(18, -118 - bob, 16, -108 - bob);
+      ctx.lineTo(6, -108 - bob);
+      ctx.closePath(); ctx.fill();
     } else if (f.isViceBoss) {
-      // L'inesperto Prescritto: capelli grigi folti
       ctx.fillStyle = '#9ca3af';
       ctx.beginPath(); ctx.arc(0, -106 - bob, 16.5, Math.PI, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath(); ctx.arc(3, -111 - bob, 10, Math.PI, Math.PI * 2); ctx.fill();
     } else if (f.isFemale) {
-      // Capelli lunghi e coda di cavallo svolazzante per le nemiche femminili
       ctx.fillStyle = f.hair;
       ctx.beginPath(); ctx.arc(0, -106 - bob, 16.5, Math.PI, Math.PI * 2); ctx.fill();
-      // Coda di cavallo dietro la testa che ondeggia
       ctx.beginPath();
       ctx.moveTo(-12, -106 - bob);
       ctx.quadraticCurveTo(-28, -98 - bob + Math.sin(timeSec * 11 + f.walkPhase) * 4, -24, -76 - bob + Math.sin(timeSec * 11 + f.walkPhase) * 5);
       ctx.quadraticCurveTo(-15, -82 - bob, -10, -96 - bob);
       ctx.closePath(); ctx.fill();
-      // Fascetta sportiva + ciuffo frontale
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(-14, -110 - bob, 29, 3.5);
-      // Labbra rosse
       ctx.fillStyle = '#e11d48';
       ctx.fillRect(10, -96 - bob, 5, 2.2);
     } else {
@@ -1967,48 +2342,176 @@
       ctx.beginPath(); ctx.arc(0, -106 - bob, 16, Math.PI, Math.PI * 2); ctx.fill();
     }
 
-    // Braccio d'attacco
-    var isPunch = f.state === 'attack' && (f.attackType === 'punch1' || f.attackType === 'punch2' || f.attackType === 'punch3' || f.attackType === 'weapon' || !isPlayer);
+    var isEnPunch = f.state === 'attack';
     ctx.strokeStyle = '#f1c29b';
     ctx.lineWidth = 11;
     ctx.beginPath();
     ctx.moveTo(6, -78 - bob);
-    if (isPunch) {
-      var ext = f.attackType === 'punch3' ? 54 : 46;
-      ctx.lineTo(ext, -76 - bob + (f.attackType === 'punch3' ? -14 : 0));
-    } else {
-      ctx.lineTo(18 - walk * 10, -56 - bob);
+    if (isEnPunch) ctx.lineTo(46, -76 - bob);
+    else ctx.lineTo(18 - walk * 10, -56 - bob);
+    ctx.stroke();
+
+    ctx.fillStyle = '#111827';
+    var egx = isEnPunch ? 48 : (18 - walk * 10);
+    var egy = isEnPunch ? (-76 - bob) : (-56 - bob);
+    ctx.beginPath(); ctx.arc(egx, egy, 7.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawFallenTree(ft) {
+    var sx = ft.x - camX;
+    if (sx < -120 || sx > W + 120) return;
+
+    var topY = GROUND_TOP - 8;
+    var botY = GROUND_BOT + 12;
+    var h = botY - topY;
+    var w = ft.w;
+
+    ctx.save();
+    // Ombra del tronco sul sentiero
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.beginPath();
+    ctx.roundRect(sx - w * 0.5 + 10, topY + 6, w, h, 14);
+    ctx.fill();
+
+    // Tronco caduto con gradiente cilindrico 3D
+    var logG = ctx.createLinearGradient(sx - w * 0.5, 0, sx + w * 0.5, 0);
+    logG.addColorStop(0, '#3b2416');
+    logG.addColorStop(0.35, '#6b4226');
+    logG.addColorStop(0.65, '#4e2f1b');
+    logG.addColorStop(1, '#26170e');
+    ctx.fillStyle = logG;
+    ctx.beginPath();
+    ctx.roundRect(sx - w * 0.5, topY, w, h, 14);
+    ctx.fill();
+    ctx.strokeStyle = '#1c1009';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Venature della corteccia
+    ctx.strokeStyle = 'rgba(28, 16, 9, 0.55)';
+    ctx.lineWidth = 2;
+    for (var vy = topY + 18; vy < botY - 18; vy += 24) {
+      ctx.beginPath();
+      ctx.moveTo(sx - w * 0.32, vy);
+      ctx.lineTo(sx - w * 0.12, vy + 12);
+      ctx.moveTo(sx + w * 0.15, vy + 6);
+      ctx.lineTo(sx + w * 0.32, vy + 18);
+      ctx.stroke();
+    }
+
+    // Sezione tagliata in basso con anelli del legno
+    ctx.fillStyle = '#d6b48a';
+    ctx.beginPath();
+    ctx.ellipse(sx, botY - 4, w * 0.46, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(sx, botY - 4, w * 0.25, 6.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Ciuffi di muschio e rametto spezzato
+    ctx.fillStyle = '#2d6a3e';
+    ctx.beginPath();
+    ctx.ellipse(sx - 8, topY + 62, 14, 22, 0.15, 0, Math.PI * 2);
+    ctx.ellipse(sx + 6, topY + 165, 11, 18, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Suggerimento visivo "SALTA" quando il giocatore è vicino a terra
+    if (player && Math.abs(player.x - ft.x) < 125 && player.z < 10) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3.5;
+      ctx.font = '900 18px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeText('⬆ SALTA!', sx, player.y - 125);
+      ctx.fillText('⬆ SALTA!', sx, player.y - 125);
+    }
+    ctx.restore();
+  }
+
+  function drawCrevasse(cv) {
+    var sx = cv.x - camX;
+    if (sx < -140 || sx > W + 140) return;
+
+    var topY = GROUND_TOP + 2;
+    var botY = GROUND_BOT + 18;
+    var hw = cv.w * 0.5;
+
+    ctx.save();
+    // Contorno esterno frastagliato innevato/roccioso
+    ctx.beginPath();
+    ctx.moveTo(sx - hw - 10, topY);
+    ctx.lineTo(sx + hw + 10, topY);
+    var steps = 8;
+    for (var i = 1; i <= steps; i++) {
+      var yy = topY + ((botY - topY) * i) / steps;
+      var jx = Math.sin(i * 2.1 + cv.seed) * 9;
+      ctx.lineTo(sx + hw + 8 + jx, yy);
+    }
+    for (var j = steps; j >= 0; j--) {
+      var yy2 = topY + ((botY - topY) * j) / steps;
+      var jx2 = Math.cos(j * 1.9 + cv.seed) * 9;
+      ctx.lineTo(sx - hw - 8 + jx2, yy2);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fill();
+
+    // Abisso profondo del crepaccio
+    ctx.beginPath();
+    ctx.moveTo(sx - hw, topY);
+    ctx.lineTo(sx + hw, topY);
+    for (var k = 1; k <= steps; k++) {
+      var yk = topY + ((botY - topY) * k) / steps;
+      var jk = Math.sin(k * 2.1 + cv.seed) * 8;
+      ctx.lineTo(sx + hw + jk, yk);
+    }
+    for (var m = steps; m >= 0; m--) {
+      var ym = topY + ((botY - topY) * m) / steps;
+      var jm = Math.cos(m * 1.9 + cv.seed) * 8;
+      ctx.lineTo(sx - hw + jm, ym);
+    }
+    ctx.closePath();
+    var abGrad = ctx.createLinearGradient(sx - hw, topY, sx + hw, botY);
+    abGrad.addColorStop(0, '#020617');
+    abGrad.addColorStop(0.5, '#0c2438');
+    abGrad.addColorStop(1, '#020617');
+    ctx.fillStyle = abGrad;
+    ctx.fill();
+
+    // Parete interna ghiacciata sinistra per dare profondità 3D
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(sx - hw + 4, topY + 4);
+    for (var p = 1; p <= steps; p++) {
+      var yp = topY + ((botY - topY) * p) / steps;
+      var jp = Math.cos(p * 1.9 + cv.seed) * 8;
+      ctx.lineTo(sx - hw + 5 + jp, yp);
     }
     ctx.stroke();
 
-    // Guanto da combattimento
-    ctx.fillStyle = isPlayer ? f.bandana : '#111827';
-    var gx = isPunch ? (f.attackType === 'punch3' ? 56 : 48) : (18 - walk * 10);
-    var gy = isPunch ? (-76 - bob + (f.attackType === 'punch3' ? -14 : 0)) : (-56 - bob);
-    ctx.beginPath(); ctx.arc(gx, gy, 7.5, 0, Math.PI * 2); ctx.fill();
+    // Nebbiolina fredda dal fondo del crepaccio
+    var mistA = 0.16 + Math.sin(timeSec * 3 + cv.seed) * 0.06;
+    ctx.fillStyle = 'rgba(186, 230, 253, ' + mistA.toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.ellipse(sx, (topY + botY) * 0.5, hw * 0.72, (botY - topY) * 0.36, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Arma impugnata (Bastoncino CAI, Spiedone Arrosticini, Pala da Neve)
-    if (isPlayer && f.weapon) {
-      ctx.save();
-      ctx.translate(gx, gy);
-      ctx.rotate(isPunch ? 0.15 : -0.75);
-      if (f.weapon.type === 'pole') {
-        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(64, 0); ctx.stroke();
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(54, -6, 6, 12);
-      } else if (f.weapon.type === 'skewer') {
-        ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(60, 0); ctx.stroke();
-        ctx.fillStyle = '#9a3412';
-        for (var k = 16; k <= 50; k += 10) ctx.fillRect(k, -5, 7, 10);
-      } else {
-        ctx.strokeStyle = '#92400e'; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(48, 0); ctx.stroke();
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(46, -12, 20, 24);
-      }
-      ctx.restore();
+    // Avviso visivo SALTA quando il giocatore si avvicina
+    if (player && Math.abs(player.x - cv.x) < 135 && player.z < 10) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3.5;
+      ctx.font = '900 18px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeText('⬆ SALTA IL CREPACCIO!', sx, player.y - 128);
+      ctx.fillText('⬆ SALTA IL CREPACCIO!', sx, player.y - 128);
     }
-
     ctx.restore();
   }
 
@@ -2162,10 +2665,10 @@
 
     // Barra Furia Speciale
     ctx.fillStyle = '#1e293b'; ctx.fillRect(30, 70, 220, 10);
-    ctx.fillStyle = player.fury >= 35 ? '#22d3ee' : '#475569';
+    ctx.fillStyle = player.fury >= 60 ? '#22d3ee' : '#475569';
     ctx.fillRect(30, 70, 220 * (player.fury / player.maxFury), 10);
     ctx.fillStyle = '#cbd5e1'; ctx.font = '700 11px Inter, sans-serif';
-    ctx.fillText(player.fury >= 35 ? '⚡ SPECIALE PRONTA [C]' : 'FURIA', 256, 79);
+    ctx.fillText(player.fury >= 60 ? '🌪️ SPECIAL' : 'FURIA', 256, 79);
 
     // Nome Stage al centro
     ctx.fillStyle = 'rgba(7, 11, 22, 0.72)';
@@ -2264,7 +2767,9 @@
 
     drawBackground();
 
-    // Trappole a terra (piastre punte e sfiati)
+    // Alberi caduti (Stage 2), Crepacci (Stage 3) e Trappole a terra (Stage 4)
+    for (var fti = 0; fti < fallenTrees.length; fti++) drawFallenTree(fallenTrees[fti]);
+    for (var cvi = 0; cvi < crevasses.length; cvi++) drawCrevasse(crevasses[cvi]);
     for (var ti = 0; ti < traps.length; ti++) drawTrap(traps[ti]);
 
     // Z-Sorting di tutte le entità per profondità Y (vero 2.5D)
@@ -2316,8 +2821,8 @@
     document.getElementById('endBadge').textContent = won ? 'VITTORIA SULL\'APPENNINO!' : 'SCONFITTA';
     document.getElementById('endTitle').textContent = won ? 'APPENNINO SALVATO!' : 'GAME OVER';
     document.getElementById('endDesc').textContent = won
-      ? "Hai sconfitto L'inesperto Prescritto e il Viscido Conte V.! Gli arrosticini e le vette Over 2000 sono al sicuro!"
-      : "Gli scagnozzi dell'Inesperto Prescritto e del Viscido Conte V. ti hanno fermato. Rialzati e riprova!";
+      ? "Hai sconfitto L'Albergatore Traditore, L'Inesperto Prescritto e il Viscido Conte V! Gli arrosticini e le vette Over 2000 sono al sicuro!"
+      : "Gli scagnozzi del Viscido Conte V ti hanno fermato. Rialzati e riprova!";
     document.getElementById('endStats').textContent =
       'Punteggio: ' + score.toLocaleString('it-IT') + '  ·  Nemici K.O.: ' + koCount + '  ·  Combo Max: ' + maxCombo + ' Hit';
     document.getElementById('screenEnd').classList.remove('hidden');
