@@ -270,7 +270,7 @@
             <span class="char-tag" style="background:#dc2626;color:#fff;">POTENTE</span>
           </div>
           <div class="char-stats">
-            Pugni pesanti devastanti · Speciale <b>Hurricane Kick</b> · Più resistente<br>
+            Pugni pesanti devastanti · Speciale <b>Hurricane Punch</b> · Più resistente<br>
             Velocità ★★★★☆ · Potenza ★★★★★ · Energia 145 HP
           </div>
         </button>
@@ -728,19 +728,28 @@
 
     if (act === 'special') {
       if (player.fury >= 60 && player.state !== 'special') {
+        var isMarcoSpec = (player.name === 'MARCO');
         player.fury -= 60;
         player.state = 'special';
-        player.attackType = 'hurricane';
+        player.attackType = isMarcoSpec ? 'hurricanepunch' : 'hurricane';
         player.stateTimer = 0.72;
         player.specialHitTimer = 0.04;
         player.specialHits = 0;
         player.hitDealt = false;
         player.invuln = 0.78;
-        player.z = Math.max(player.z, 26);
-        player.vz = 150;
-        SFX.special();
-        spawnHitSparks(player.x, player.y - 58, '#22d3ee', 14);
-        addPopup(player.x, player.y - 118, '🌪️ HURRICANE KICK!', '#22d3ee', 1.0);
+        if (isMarcoSpec) {
+          player.z = Math.max(player.z, 8);
+          player.vz = 60;
+          SFX.special();
+          spawnHitSparks(player.x, player.y - 66, '#f97316', 16);
+          addPopup(player.x, player.y - 118, '🥊 HURRICANE PUNCH!', '#fbbf24', 1.0);
+        } else {
+          player.z = Math.max(player.z, 26);
+          player.vz = 150;
+          SFX.special();
+          spawnHitSparks(player.x, player.y - 58, '#22d3ee', 14);
+          addPopup(player.x, player.y - 118, '🌪️ HURRICANE KICK!', '#22d3ee', 1.0);
+        }
       }
       return;
     }
@@ -844,13 +853,14 @@
   function resolvePlayerAttacks() {
     var isSpec = player.state === 'special';
     if (!isSpec && player.hitDealt) return;
-    var reachX = isSpec ? 124 : (player.attackType === 'weapon' ? 118 : (player.attackType === 'kick' || player.attackType === 'jumpkick' ? 92 : 78));
-    var reachY = isSpec ? 56 : 38;
+    var isHPunch = isSpec && player.attackType === 'hurricanepunch';
+    var reachX = isSpec ? (isHPunch ? 132 : 124) : (player.attackType === 'weapon' ? 118 : (player.attackType === 'kick' || player.attackType === 'jumpkick' ? 92 : 78));
+    var reachY = isSpec ? (isHPunch ? 62 : 56) : 38;
     var dmg = player.baseDmg;
     var knockdown = false;
 
     if (isSpec) {
-      dmg = Math.round(player.baseDmg * 0.95);
+      dmg = Math.round(player.baseDmg * (isHPunch ? 1.12 : 0.95));
       knockdown = player.specialHits >= 2;
     }
     else if (player.attackType === 'weapon') {
@@ -911,9 +921,10 @@
     if (player.invuln > 0) player.invuln -= dt;
     if (player.comboWindow > 0) player.comboWindow -= dt;
 
-    // Movimento aereo / gravità (durante Hurricane Kick resta sospeso in aria ruotando!)
+    // Movimento aereo / gravità (Hurricane Kick in volo, Hurricane Punch radente al suolo)
     if (player.state === 'special') {
-      player.z += (42 - player.z) * Math.min(1, dt * 12);
+      var targetZ = (player.attackType === 'hurricanepunch') ? 6 : 42;
+      player.z += (targetZ - player.z) * Math.min(1, dt * 12);
       player.vz = 0;
     } else if (player.z > 0 || player.vz !== 0) {
       player.vz -= 1550 * dt;
@@ -932,16 +943,19 @@
       var hmx = (keys['ArrowRight'] || keys['KeyD'] ? 1 : 0) - (keys['ArrowLeft'] || keys['KeyA'] ? 1 : 0);
       var hmy = (keys['ArrowDown'] || keys['KeyS'] ? 1 : 0) - (keys['ArrowUp'] || keys['KeyW'] ? 1 : 0);
       if (joyVec.active) { hmx = joyVec.x; hmy = joyVec.y; }
-      player.x += (player.facing * 235 + hmx * 65) * dt;
+      var isHP = (player.attackType === 'hurricanepunch');
+      player.x += (player.facing * (isHP ? 205 : 235) + hmx * 65) * dt;
       player.y += hmy * 120 * dt;
-      if (Math.random() < 0.55) {
+      if (Math.random() < 0.6) {
         particles.push({
-          x: player.x + (Math.random() - 0.5) * 70,
-          y: player.y - 45 - player.z + (Math.random() - 0.5) * 24,
+          x: player.x + (Math.random() - 0.5) * 76,
+          y: player.y - (isHP ? 66 : 45) - player.z + (Math.random() - 0.5) * 24,
           vx: -player.facing * (90 + Math.random() * 110),
           vy: (Math.random() - 0.5) * 50,
-          r: 3 + Math.random() * 4,
-          color: Math.random() < 0.5 ? 'rgba(34,211,238,0.85)' : 'rgba(253,224,71,0.8)',
+          r: 3 + Math.random() * 4.5,
+          color: isHP
+            ? (Math.random() < 0.5 ? 'rgba(239,68,68,0.88)' : 'rgba(251,191,36,0.88)')
+            : (Math.random() < 0.5 ? 'rgba(34,211,238,0.85)' : 'rgba(253,224,71,0.8)'),
           life: 0.22
         });
       }
@@ -1805,9 +1819,11 @@
     ctx.save();
     ctx.translate(sx, sy - f.z);
 
-    // Effetto rotazione 360° per l'Hurricane Kick
+    // Effetto rotazione 360° per Hurricane Kick (Luca) e Hurricane Punch (Marco)
     var isHurricane = isPlayer && f.state === 'special';
-    var spinCos = isHurricane ? Math.cos(timeSec * 30) : 1;
+    var isHPunch = isHurricane && f.attackType === 'hurricanepunch';
+    var isHKick = isHurricane && !isHPunch;
+    var spinCos = isHurricane ? Math.cos(timeSec * (isHPunch ? 34 : 30)) : 1;
     var spinDir = isHurricane ? (spinCos >= 0 ? 1 : -1) : f.facing;
     var spinScaleX = isHurricane ? (spinDir * Math.max(0.45, Math.abs(spinCos))) : f.facing;
     ctx.scale(spinScaleX * sc, sc);
@@ -1874,22 +1890,28 @@
       var isMarco = (f.name === 'MARCO');
       var shoulderW = isMarco ? 21 : 18.5;
 
-      // Vortice di vento Hurricane Kick (dietro/attorno al personaggio)
+      // Vortice di vento/fuoco per Hurricane Kick (Luca) o Hurricane Punch (Marco)
       if (isHurricane) {
         ctx.save();
-        var vGrad = ctx.createLinearGradient(-86, -60, 86, -60);
-        vGrad.addColorStop(0, 'rgba(34,211,238,0)');
-        vGrad.addColorStop(0.5, 'rgba(34,211,238,0.65)');
-        vGrad.addColorStop(1, 'rgba(253,224,71,0.85)');
+        var vGrad = ctx.createLinearGradient(-90, -68, 90, -68);
+        if (isHPunch) {
+          vGrad.addColorStop(0, 'rgba(239,68,68,0)');
+          vGrad.addColorStop(0.5, 'rgba(249,115,22,0.75)');
+          vGrad.addColorStop(1, 'rgba(253,224,71,0.92)');
+        } else {
+          vGrad.addColorStop(0, 'rgba(34,211,238,0)');
+          vGrad.addColorStop(0.5, 'rgba(34,211,238,0.65)');
+          vGrad.addColorStop(1, 'rgba(253,224,71,0.85)');
+        }
         ctx.strokeStyle = vGrad;
-        ctx.lineWidth = 7;
+        ctx.lineWidth = isHPunch ? 8 : 7;
         ctx.beginPath();
-        ctx.ellipse(0, -56 - bob, 82, 20, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, (isHPunch ? -72 : -56) - bob, isHPunch ? 88 : 82, 20, 0, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.strokeStyle = isHPunch ? 'rgba(251,191,36,0.78)' : 'rgba(255,255,255,0.7)';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.ellipse(0, -34 - bob, 62, 14, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, (isHPunch ? -50 : -34) - bob, 64, 14, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -1899,7 +1921,7 @@
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 15;
       ctx.beginPath();
-      if (isHurricane) {
+      if (isHKick) {
         ctx.moveTo(-4, -44 - bob);
         ctx.lineTo(-14, -26 - bob);
         ctx.lineTo(-4, -14 - bob);
@@ -1913,7 +1935,7 @@
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 9;
       ctx.beginPath();
-      if (isHurricane) {
+      if (isHKick) {
         ctx.moveTo(-4, -44 - bob);
         ctx.lineTo(-13, -27 - bob);
       } else {
@@ -1923,12 +1945,12 @@
       ctx.stroke();
 
       // Gamba anteriore (tesa orizzontale in Hurricane Kick o calcio)
-      var isKick = isHurricane || (f.state === 'attack' && (f.attackType === 'kick' || f.attackType === 'jumpkick'));
+      var isKick = isHKick || (f.state === 'attack' && (f.attackType === 'kick' || f.attackType === 'jumpkick'));
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 15.5;
       ctx.beginPath();
       ctx.moveTo(6, -44 - bob);
-      if (isHurricane) {
+      if (isHKick) {
         ctx.lineTo(62, -52 - bob);
       } else if (isKick) {
         ctx.lineTo(54, -56 - bob);
@@ -1941,7 +1963,7 @@
       ctx.lineWidth = 9.5;
       ctx.beginPath();
       ctx.moveTo(6, -44 - bob);
-      if (isHurricane) {
+      if (isHKick) {
         ctx.lineTo(56, -51 - bob);
       } else if (isKick) {
         ctx.lineTo(48, -55 - bob);
@@ -1957,7 +1979,7 @@
       }
 
       // Scarponi da montagna dettagliati (suola Vibram + lacci)
-      if (isHurricane) {
+      if (isHKick) {
         // Scarpone posteriore piegato
         ctx.fillStyle = '#5c2808';
         ctx.beginPath(); ctx.roundRect(-10, -19 - bob, 16, 10, 4); ctx.fill();
@@ -2003,19 +2025,34 @@
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(-shoulderW - 9, -61 - bob, 7, 3);
 
-      // Braccio posteriore (in guardia)
+      // Braccio posteriore (teso indietro in Hurricane Punch, altrimenti in guardia)
       ctx.strokeStyle = f.state === 'hurt' ? '#fff' : f.vest;
       ctx.lineWidth = isMarco ? 11.5 : 10;
       ctx.beginPath();
-      ctx.moveTo(-6, -80 - bob);
-      ctx.lineTo(-14 + walk * 8, -64 - bob);
+      if (isHPunch) {
+        ctx.moveTo(-8, -78 - bob);
+        ctx.lineTo(-34, -76 - bob);
+      } else {
+        ctx.moveTo(-6, -80 - bob);
+        ctx.lineTo(-14 + walk * 8, -64 - bob);
+      }
       ctx.stroke();
       ctx.strokeStyle = '#eab68d';
       ctx.lineWidth = isMarco ? 10 : 8.8;
       ctx.beginPath();
-      ctx.moveTo(-14 + walk * 8, -64 - bob);
-      ctx.lineTo(-4 + walk * 10, -56 - bob);
+      if (isHPunch) {
+        ctx.moveTo(-34, -76 - bob);
+        ctx.lineTo(-60, -76 - bob);
+      } else {
+        ctx.moveTo(-14 + walk * 8, -64 - bob);
+        ctx.lineTo(-4 + walk * 10, -56 - bob);
+      }
       ctx.stroke();
+      if (isHPunch) {
+        ctx.fillStyle = f.bandana;
+        ctx.beginPath(); ctx.arc(-62, -76 - bob, 9.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.stroke();
+      }
 
       // Torso atletico con giacca tecnica sfumata, colletto alto e pettorali scolpiti
       var torsoG = ctx.createLinearGradient(-shoulderW, -90 - bob, shoulderW, -42 - bob);
@@ -2139,12 +2176,12 @@
       ctx.fillStyle = 'rgba(255,255,255,0.65)';
       ctx.fillRect(8, -104 - bob, 3.5, 1.5);
 
-      // Braccio anteriore muscoloso (manica corta/arrotolata + avambraccio + guanto MMA)
-      var isPunch = f.state === 'attack' && (f.attackType === 'punch1' || f.attackType === 'punch2' || f.attackType === 'punch3' || f.attackType === 'weapon');
-      var elbowX = isHurricane ? 12 : (isPunch ? 24 : 11 - walk * 5);
-      var elbowY = isHurricane ? -68 - bob : (isPunch ? -78 - bob : -64 - bob);
-      var gx = isHurricane ? 22 : (isPunch ? (f.attackType === 'punch3' ? 58 : 49) : (21 - walk * 10));
-      var gy = isHurricane ? -72 - bob : (isPunch ? (-76 - bob + (f.attackType === 'punch3' ? -15 : 0)) : (-57 - bob));
+      // Braccio anteriore muscoloso (teso in avanti in Hurricane Punch)
+      var isPunch = isHPunch || (f.state === 'attack' && (f.attackType === 'punch1' || f.attackType === 'punch2' || f.attackType === 'punch3' || f.attackType === 'weapon'));
+      var elbowX = isHPunch ? 34 : (isHKick ? 12 : (isPunch ? 24 : 11 - walk * 5));
+      var elbowY = isHPunch ? -76 - bob : (isHKick ? -68 - bob : (isPunch ? -78 - bob : -64 - bob));
+      var gx = isHPunch ? 62 : (isHKick ? 22 : (isPunch ? (f.attackType === 'punch3' ? 58 : 49) : (21 - walk * 10)));
+      var gy = isHPunch ? -76 - bob : (isHKick ? -72 - bob : (isPunch ? (-76 - bob + (f.attackType === 'punch3' ? -15 : 0)) : (-57 - bob)));
 
       // Manica giacca fino al bicipite
       ctx.strokeStyle = f.state === 'hurt' ? '#fff' : f.vest;
@@ -2668,7 +2705,7 @@
     ctx.fillStyle = player.fury >= 60 ? '#22d3ee' : '#475569';
     ctx.fillRect(30, 70, 220 * (player.fury / player.maxFury), 10);
     ctx.fillStyle = '#cbd5e1'; ctx.font = '700 11px Inter, sans-serif';
-    ctx.fillText(player.fury >= 60 ? '🌪️ SPECIAL' : 'FURIA', 256, 79);
+    ctx.fillText(player.fury >= 60 ? (player.name === 'MARCO' ? '🥊 SPECIAL' : '🌪️ SPECIAL') : 'FURIA', 256, 79);
 
     // Nome Stage al centro
     ctx.fillStyle = 'rgba(7, 11, 22, 0.72)';
